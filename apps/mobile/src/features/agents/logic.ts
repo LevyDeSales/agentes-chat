@@ -21,6 +21,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { planLabel, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
+import { proposalReview } from "@agenteschat/client/lib/proposals";
 import { isAuto, providerLabel } from "@agenteschat/client/lib/providers";
 import { splitPinned } from "@agenteschat/client/lib/sidebar-view";
 import { type WorkItem, workByAgent } from "@agenteschat/client/lib/working";
@@ -533,7 +534,7 @@ export function proposalOutcome(
   >,
   meId: string | null,
 ): ProposalOutcome {
-  const why = p.review || null;
+  const why = proposalReview(t, p) || null;
   const ended = (words: string, applied = false, at = p.decidedAt): ProposalOutcome => ({
     reviewing: false,
     applied,

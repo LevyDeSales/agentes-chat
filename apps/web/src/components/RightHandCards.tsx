@@ -48,7 +48,7 @@ import { formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
-import { proposalWhy, removalOf, settingLineText } from "@agenteschat/client/lib/proposals";
+import { proposalReview, proposalWhy, removalOf, settingLineText } from "@agenteschat/client/lib/proposals";
 import { Button, EventPillAction, Icon } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -186,7 +186,7 @@ function RemovalCard({
                 </span>
                 {p.review && (
                   <span className="ac-mediarow__body">
-                    <span className="proposal-change">{p.review}</span>
+                    <span className="proposal-change">{proposalReview(t, p)}</span>
                   </span>
                 )}
               </li>
@@ -273,7 +273,8 @@ function SettingsRow({
     answer = {
       done: p.status === "accepted" && !receipt?.undoneAt && delegate?.state !== "undone",
       text: receipt?.undoneAt ? `${who} · ${t("rightHand.card.undone")}` : who,
-      note: byRightHand && delegate?.reason ? inlineWords(delegate.reason) : reviewed ? p.review : undefined,
+      note:
+        byRightHand && delegate?.reason ? inlineWords(delegate.reason) : reviewed ? proposalReview(t, p) : undefined,
       time: at ? formatTime(i18n.language, at) : undefined,
       action: byRightHand
         ? (first && <DelegateUndo d={delegate} agentId={p.agentId} />) || undefined

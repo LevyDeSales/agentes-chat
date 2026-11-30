@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { TFunction } from "i18next";
+import { en } from "@agenteschat/i18n/en";
+import { ptBR } from "@agenteschat/i18n/pt-BR";
+import i18next, { type TFunction } from "i18next";
 import type { Proposal } from "../src/api/types";
 import {
   appLabel,
@@ -9,6 +11,7 @@ import {
   memoryLine,
   messageProposalCards,
   pendingOnAgent,
+  proposalReview,
   proposalSections,
   proposalTarget,
   proposalTitle,
@@ -257,6 +260,37 @@ describe("the server's reasons", () => {
     expect(proposalWhy(t, { why: "", whyCode: "seen" })).toBe("proposals.whyCode.seen");
     expect(proposalWhy(t, { why: "", whyCode: "no_channel" })).toBe("proposals.whyCode.noChannel");
   });
+  test("automatic refusals translate stored reasons, including the old unavailable message", async () => {
+    const i18n = i18next.createInstance();
+    await i18n.init({ lng: "pt-BR", resources: { en: { translation: en }, "pt-BR": { translation: ptBR } } });
+    const pt = i18n.getFixedT("pt-BR");
+    const english = i18n.getFixedT("en");
+    const refused = row("a", { status: "refused", reviewed: true });
+    for (const [review, key] of [
+      ["It couldn't be reviewed now, so it wasn't applied.", "unavailableLegacy"],
+      [
+        "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself.",
+        "unavailable",
+      ],
+      ["The review gave no answer.", "noAnswer"],
+      ["Left out after review.", "leftOut"],
+      ["The rule it made was refused by the content checks.", "contentChecks"],
+      ["The lesson didn't make a rule that fits the current text.", "noRule"],
+      ["Nobody in the workspace may make this change.", "noPermission"],
+    ] as const) {
+      expect(proposalReview(pt, { ...refused, review })).toBe(ptBR.proposals.reviewReasons[key]);
+      expect(proposalReview(english, { ...refused, review })).toBe(en.proposals.reviewReasons[key]);
+    }
+    expect(proposalReview(pt, { ...refused, review: "Keep the original wording." })).toBe("Keep the original wording.");
+    expect(proposalReview(pt, { ...refused, reviewed: false, review: "Left out after review." })).toBe(
+      "Left out after review.",
+    );
+    expect(proposalReview(pt, { ...refused, status: "accepted", review: "The review gave no answer." })).toBe(
+      "The review gave no answer.",
+    );
+    expect(proposalReview(pt, { ...refused, review: null })).toBeNull();
+  });
+
   test("a lesson from a refusal says so", () => {
     expect(memoryLine(t, { text: "Remover", how: "refused" })).toBe('memory.fromRefusal {"text":"Remover"}');
     expect(memoryLine(t, { text: "Prefere curto." })).toBe("Prefere curto.");

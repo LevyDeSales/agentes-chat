@@ -17333,6 +17333,27 @@
   "memory.origin.inChannel": {
     "value": " in #{{channel}}"
   },
+  "proposals.reviewReasons.unavailable": {
+    "value": "No AI account could review this change. Add an account with an API key in Settings › AI and usage, or make the change yourself."
+  },
+  "proposals.reviewReasons.unavailableLegacy": {
+    "value": "It couldn't be reviewed now, so it wasn't applied."
+  },
+  "proposals.reviewReasons.noAnswer": {
+    "value": "The review gave no answer."
+  },
+  "proposals.reviewReasons.leftOut": {
+    "value": "Left out after review."
+  },
+  "proposals.reviewReasons.contentChecks": {
+    "value": "The rule it made was refused by the content checks."
+  },
+  "proposals.reviewReasons.noRule": {
+    "value": "The lesson didn't make a rule that fits the current text."
+  },
+  "proposals.reviewReasons.noPermission": {
+    "value": "Nobody in the workspace may make this change."
+  },
   "proposals.title": {
     "value": "Agent improvements"
   },

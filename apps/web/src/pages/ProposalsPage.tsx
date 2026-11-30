@@ -2,7 +2,13 @@ import type { Proposal } from "@agenteschat/client";
 import { useProposals } from "@agenteschat/client";
 import { relativeTime, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { proposalTarget, proposalTitle, proposalWhy, proposerOf } from "@agenteschat/client/lib/proposals";
+import {
+  proposalReview,
+  proposalTarget,
+  proposalTitle,
+  proposalWhy,
+  proposerOf,
+} from "@agenteschat/client/lib/proposals";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { Card, CardHeader, cx, diffLines, EmptyState, Icon, type IconName, PageHeader } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
@@ -163,7 +169,7 @@ export function ProposalsPage({ agentId }: { agentId?: string }) {
                     subtitle={
                       current.stale
                         ? t(isText(current) ? "proposals.staleNote" : "proposals.staleNoteAgent")
-                        : (current.review ?? undefined)
+                        : (proposalReview(t, current) ?? undefined)
                     }
                     action={<ProposalAction p={current} />}
                   />

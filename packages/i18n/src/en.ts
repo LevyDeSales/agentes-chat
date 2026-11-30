@@ -1,3 +1,4 @@
+import { reviewReasons } from "./proposal-review";
 import type { Widen } from "./widen";
 
 /**
@@ -7653,6 +7654,11 @@ export const en = {
     },
   },
   proposals: {
+    reviewReasons: {
+      ...reviewReasons,
+      unavailable:
+        "No AI account could review this change. Add an account with an API key in Settings › AI and usage, or make the change yourself.",
+    },
     title: "Agent improvements",
     /** Why it is proposed, when the server gave a code and not an agent's words. */
     whyCode: {

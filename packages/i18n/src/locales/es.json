@@ -7252,6 +7252,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "El cambio no se aplicó porque ninguna cuenta de IA pudo revisarlo. Añade una cuenta con una clave de API en Configuración › IA y uso o haz el cambio manualmente.",
+      "unavailableLegacy": "El cambio no se aplicó porque no se pudo revisar en ese momento.",
+      "noAnswer": "La revisión no devolvió ninguna respuesta.",
+      "leftOut": "El cambio se descartó tras la revisión.",
+      "contentChecks": "La regla creada no pasó los controles de contenido.",
+      "noRule": "La lección no produjo una regla aplicable al texto actual.",
+      "noPermission": "Nadie en el espacio de trabajo tiene permiso para hacer este cambio."
+    },
     "title": "Mejoras de los agentes",
     "whyCode": {
       "refused": "Una persona rechazó: {{text}}",

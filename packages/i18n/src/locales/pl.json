@@ -7575,6 +7575,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "Nie zastosowano zmiany, ponieważ żadne konto AI nie mogło jej sprawdzić. Dodaj konto z kluczem API w sekcji Ustawienia › AI i zużycie lub wprowadź zmianę samodzielnie.",
+      "unavailableLegacy": "Nie zastosowano zmiany, ponieważ w tamtej chwili nie można było jej sprawdzić.",
+      "noAnswer": "Sprawdzanie nie przyniosło odpowiedzi.",
+      "leftOut": "Pominięto zmianę po sprawdzeniu.",
+      "contentChecks": "Utworzona reguła nie przeszła kontroli treści.",
+      "noRule": "Na podstawie tej lekcji nie powstała reguła pasująca do obecnego tekstu.",
+      "noPermission": "Nikt w obszarze roboczym nie ma uprawnień do wprowadzenia tej zmiany."
+    },
     "title": "Ulepszenia agentów",
     "whyCode": {
       "refused": "Ktoś odrzucił: {{text}}",

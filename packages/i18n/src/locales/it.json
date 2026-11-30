@@ -7316,6 +7316,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "La modifica non è stata applicata perché nessun account IA ha potuto verificarla. Aggiungi un account con una chiave API in Impostazioni › IA e consumi oppure apporta la modifica manualmente.",
+      "unavailableLegacy": "La modifica non è stata applicata perché in quel momento non è stato possibile verificarla.",
+      "noAnswer": "La verifica non ha restituito una risposta.",
+      "leftOut": "La modifica è stata scartata dopo la verifica.",
+      "contentChecks": "La regola creata non ha superato i controlli sul contenuto.",
+      "noRule": "La lezione non ha prodotto una regola adatta al testo attuale.",
+      "noPermission": "Nessuno nello spazio di lavoro ha il permesso di apportare questa modifica."
+    },
     "title": "Miglioramenti degli agenti",
     "whyCode": {
       "refused": "Una persona ha rifiutato: {{text}}",

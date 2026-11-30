@@ -7030,6 +7030,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "Die Änderung wurde nicht übernommen, da kein KI-Konto sie prüfen konnte. Füge unter Einstellungen › KI und Verbrauch ein Konto mit API-Schlüssel hinzu oder nimm die Änderung selbst vor.",
+      "unavailableLegacy": "Die Änderung wurde nicht übernommen, da sie zu diesem Zeitpunkt nicht geprüft werden konnte.",
+      "noAnswer": "Die Prüfung ergab keine Antwort.",
+      "leftOut": "Die Änderung wurde nach der Prüfung verworfen.",
+      "contentChecks": "Die erstellte Regel hat die Inhaltsprüfung nicht bestanden.",
+      "noRule": "Aus der Erkenntnis ergab sich keine Regel, die zum aktuellen Text passt.",
+      "noPermission": "Niemand im Arbeitsbereich hat die Berechtigung für diese Änderung."
+    },
     "title": "Verbesserungen der Agenten",
     "whyCode": {
       "refused": "Eine Person hat abgelehnt: {{text}}",

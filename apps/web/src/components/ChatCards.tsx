@@ -17,6 +17,7 @@ import {
   cardHead,
   cardProposalIds,
   firstChange,
+  proposalReview,
   proposalSections,
   proposalTarget,
   proposalTitle,
@@ -333,7 +334,7 @@ function proposalAnswer(t: TFunction, locale: string, rows: Proposal[], meId: st
   return {
     done: rows.some((p) => p.status === "accepted" && !p.stale),
     text: proposalsOutcome(t, rows, meId),
-    note: only?.review ?? undefined,
+    note: only ? (proposalReview(t, only) ?? undefined) : undefined,
     time: at ? whenAt(t, locale, at) : undefined,
     action: only ? <ProposalAction p={only} /> : undefined,
   };
@@ -393,7 +394,7 @@ export function ProposalGroup({ proposalIds }: { proposalIds: string[] }) {
             {(!isText(p) || p.review) && (
               <span className="ac-mediarow__body">
                 {!isText(p) && <SettingChange p={p} />}
-                {p.review && <span className="proposal-change proposal-row__why">{p.review}</span>}
+                {p.review && <span className="proposal-change proposal-row__why">{proposalReview(t, p)}</span>}
               </span>
             )}
           </li>

@@ -7306,6 +7306,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "La modification n’a pas été appliquée car aucun compte IA n’a pu l’examiner. Ajoutez un compte avec une clé API dans Paramètres › IA et utilisation ou faites la modification vous-même.",
+      "unavailableLegacy": "La modification n’a pas été appliquée car elle n’a pas pu être examinée à ce moment-là.",
+      "noAnswer": "L’examen n’a donné aucune réponse.",
+      "leftOut": "La modification a été écartée après examen.",
+      "contentChecks": "La règle créée n’a pas passé les contrôles de contenu.",
+      "noRule": "La leçon n’a donné aucune règle applicable au texte actuel.",
+      "noPermission": "Personne dans l’espace de travail n’a l’autorisation de faire cette modification."
+    },
     "title": "Améliorations des agents",
     "whyCode": {
       "refused": "Une personne a refusé : {{text}}",

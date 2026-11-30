@@ -6992,6 +6992,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "Değişikliği inceleyebilecek bir yapay zekâ hesabı olmadığı için değişiklik uygulanmadı. Ayarlar › Yapay zeka ve kullanım bölümünden API anahtarı olan bir hesap ekleyin veya değişikliği kendiniz yapın.",
+      "unavailableLegacy": "Değişiklik o sırada incelenemediği için uygulanmadı.",
+      "noAnswer": "İncelemeden yanıt gelmedi.",
+      "leftOut": "Değişiklik incelemeden sonra dışarıda bırakıldı.",
+      "contentChecks": "Oluşturulan kural içerik denetimlerinden geçemedi.",
+      "noRule": "Çıkarılan dersten mevcut metne uygun bir kural elde edilemedi.",
+      "noPermission": "Çalışma alanındaki hiç kimsenin bu değişikliği yapma izni yok."
+    },
     "title": "Ajan iyileştirmeleri",
     "whyCode": {
       "refused": "Bir kişi reddetti: {{text}}",

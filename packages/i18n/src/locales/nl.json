@@ -7072,6 +7072,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "De wijziging is niet toegepast omdat geen AI-account deze kon beoordelen. Voeg onder Instellingen › AI en gebruik een account met een API-sleutel toe of voer de wijziging zelf door.",
+      "unavailableLegacy": "De wijziging is niet toegepast omdat deze op dat moment niet kon worden beoordeeld.",
+      "noAnswer": "De beoordeling leverde geen antwoord op.",
+      "leftOut": "De wijziging is na beoordeling weggelaten.",
+      "contentChecks": "De aangemaakte regel kwam niet door de inhoudscontrole.",
+      "noRule": "De les leverde geen regel op die bij de huidige tekst past.",
+      "noPermission": "Niemand in de werkruimte heeft toestemming om deze wijziging door te voeren."
+    },
     "title": "Verbeteringen van agents",
     "whyCode": {
       "refused": "Iemand heeft geweigerd: {{text}}",

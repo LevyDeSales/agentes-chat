@@ -1,3 +1,4 @@
+import { reviewReasons } from "@agenteschat/i18n/proposal-review";
 import type { TFunction } from "i18next";
 import type { Memory, MemoryUpdate, OrgSummary, Proposal, ProposalAccessLine, ProposalSettingLine } from "../api/types";
 import { effortLevel } from "./brain-advanced";
@@ -190,6 +191,15 @@ export function proposalWhy(t: TFunction, p: Pick<Proposal, "why" | "whyCode">):
     default:
       return p.why;
   }
+}
+
+const reviewKeys = new Map<string, string>(Object.entries(reviewReasons).map(([key, text]) => [text, key]));
+
+/** The server stores built-in refusals in English. Keep the reviewer's own words as written. */
+export function proposalReview(t: TFunction, p: Pick<Proposal, "review" | "reviewed" | "status">) {
+  if (!p.reviewed || p.status !== "refused" || !p.review) return p.review;
+  const key = reviewKeys.get(p.review);
+  return key ? t(`proposals.reviewReasons.${key}`, { defaultValue: p.review }) : p.review;
 }
 
 /** A memory's line: a lesson from a refusal or a correction says so, in the person's language. */

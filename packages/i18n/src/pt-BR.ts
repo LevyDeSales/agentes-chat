@@ -7560,6 +7560,16 @@ export const ptBR = {
     },
   },
   proposals: {
+    reviewReasons: {
+      unavailable:
+        "A alteração não foi aplicada porque nenhuma conta de IA conseguiu revisá-la. Adicione uma conta com chave de API em Configurações › IA e uso ou faça a alteração manualmente.",
+      unavailableLegacy: "A alteração não foi aplicada porque não foi possível revisá-la naquele momento.",
+      noAnswer: "A revisão não retornou uma resposta.",
+      leftOut: "A alteração ficou de fora após a revisão.",
+      contentChecks: "A regra criada não passou nas verificações de conteúdo.",
+      noRule: "A lição não gerou uma regra que se aplique ao texto atual.",
+      noPermission: "Ninguém no workspace tem permissão para fazer essa alteração.",
+    },
     title: "Melhorias dos agentes",
     whyCode: {
       refused: "Uma pessoa recusou: {{text}}",

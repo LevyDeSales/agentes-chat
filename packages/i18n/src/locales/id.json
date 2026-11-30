@@ -6760,6 +6760,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "Perubahan tidak diterapkan karena tidak ada akun AI yang dapat meninjaunya. Tambahkan akun dengan kunci API di Pengaturan › AI dan pemakaian atau lakukan perubahan sendiri.",
+      "unavailableLegacy": "Perubahan tidak diterapkan karena saat itu belum dapat ditinjau.",
+      "noAnswer": "Peninjauan tidak menghasilkan jawaban.",
+      "leftOut": "Perubahan tidak disertakan setelah ditinjau.",
+      "contentChecks": "Aturan yang dibuat tidak lolos pemeriksaan konten.",
+      "noRule": "Pelajaran tersebut tidak menghasilkan aturan yang sesuai dengan teks saat ini.",
+      "noPermission": "Tidak ada orang di ruang kerja yang berizin melakukan perubahan ini."
+    },
     "title": "Perbaikan agen",
     "whyCode": {
       "refused": "Seseorang menolak: {{text}}",

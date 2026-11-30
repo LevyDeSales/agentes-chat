@@ -1,5 +1,6 @@
 import type { BlobStoreResolver } from "@agenteschat/adapters";
 import { and, eq, inArray, schema } from "@agenteschat/db";
+import { reviewReasons } from "@agenteschat/i18n/proposal-review";
 import type { AgentDeletionDeps } from "../agent-deletion";
 import { getAgent } from "../agents";
 import { sha256 } from "../crypto";
@@ -142,8 +143,7 @@ const JUDGE_TIMEOUT_MS = 20_000;
 const NO_WORDS = { why: "", rule: "", replaces: "" };
 
 /** Why a change was left out when neither a model nor the judge could review it: the cause, and the way out. */
-export const NO_REVIEW =
-  "Not applied: no AI account here could review it. Add one with an API key in Settings › AI and usage, or make the change yourself.";
+export const NO_REVIEW = reviewReasons.unavailable;
 
 /**
  * The review on the workspace's judge (Jev where the installation has its key, ADR 0073), when the summary model can't
@@ -384,12 +384,12 @@ export async function settleProposals(
     // No review to be had: what an agent proposed itself or a person asked for in their own words was already
     // judged; the rest is left out, saying why and what gives it a review.
     const verdict: Verdict = verdicts
-      ? (verdicts.get(keys[i] as string) ?? { ...NO_WORDS, apply: false, why: "The review gave no answer." })
+      ? (verdicts.get(keys[i] as string) ?? { ...NO_WORDS, apply: false, why: reviewReasons.noAnswer })
       : (judged?.get(keys[i] as string) ??
         (unreviewed(p) ? { ...NO_WORDS, apply: false, why: NO_REVIEW } : { ...NO_WORDS, apply: true }));
     try {
       if (!verdict.apply) {
-        await declineByAgent(deps.context, p, by, verdict.why || "Left out after review.");
+        await declineByAgent(deps.context, p, by, verdict.why || reviewReasons.leftOut);
         out.left.push(p.id);
         continue;
       }
@@ -400,19 +400,19 @@ export async function settleProposals(
         } catch (error) {
           // The rule carried a secret or a permission rule: the content checks refuse it as they would a person's.
           if (!(error instanceof ValidationError || error instanceof ForbiddenError)) throw error;
-          await declineByAgent(deps.context, p, by, "The rule it made was refused by the content checks.");
+          await declineByAgent(deps.context, p, by, reviewReasons.contentChecks);
           out.left.push(p.id);
           continue;
         }
       }
       if (!ready) {
-        await declineByAgent(deps.context, p, by, "The lesson didn't make a rule that fits the current text.");
+        await declineByAgent(deps.context, p, by, reviewReasons.noRule);
         out.left.push(p.id);
         continue;
       }
       const actor = await actingPerson(db, ready);
       if (!actor) {
-        await declineByAgent(deps.context, ready, by, "Nobody in the workspace may make this change.");
+        await declineByAgent(deps.context, ready, by, reviewReasons.noPermission);
         out.left.push(p.id);
         continue;
       }

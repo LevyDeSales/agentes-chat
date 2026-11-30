@@ -14,6 +14,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { clockAt, formatUsd, joinNames } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
+import { proposalReview } from "@agenteschat/client/lib/proposals";
 import { isRightHand, RIGHT_HAND_DEFAULT } from "@agenteschat/client/lib/right-hand";
 import { type TeamWeekPeriod, teamWeekOn, teamWeekWhen } from "@agenteschat/client/lib/right-hand-prefs";
 import {
@@ -466,7 +467,7 @@ function MarkRow({
             <span className="tw__line" data-ok={applied || undefined}>
               {proposal ? proposalOutcome(t, proposal, me.user.id) : t("proposals.reviewing")}
             </span>
-            {proposal?.review && <span className="tw__line">{proposal.review}</span>}
+            {proposal?.review && <span className="tw__line">{proposalReview(t, proposal)}</span>}
           </span>
         </div>
         {proposal && <ProposalAction p={proposal} variant="link" className="tw__end" />}

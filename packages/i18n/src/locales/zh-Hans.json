@@ -6779,6 +6779,15 @@
     }
   },
   "proposals": {
+    "reviewReasons": {
+      "unavailable": "没有可审核此更改的 AI 账户，因此未应用更改。请在“设置 › AI 和用量”中添加带有 API 密钥的账户，或手动更改。",
+      "unavailableLegacy": "当时无法审核，因此未应用更改。",
+      "noAnswer": "审核未返回答复。",
+      "leftOut": "审核后未采纳此更改。",
+      "contentChecks": "生成的规则未通过内容检查。",
+      "noRule": "未能根据这条经验生成适用于当前文本的规则。",
+      "noPermission": "工作区中无人有权进行此更改。"
+    },
     "title": "智能体改进",
     "whyCode": {
       "refused": "有人拒绝：{{text}}",
