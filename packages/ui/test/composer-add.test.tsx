@@ -4,6 +4,7 @@ import { setupDom } from "../testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Composer, type ComposerProps } from "../src";
 
@@ -152,6 +153,27 @@ describe("the composer's +", () => {
     expect(field().value).toBe("deploy🚀");
     expect(body().queryByRole("dialog", { name: "Emojis" })).toBeNull();
     expect(document.activeElement === field()).toBe(true);
+  });
+
+  test("clicking the emoji item keeps the tabbed picker open after the menu finishes closing", async () => {
+    const user = userEvent.setup({ document });
+    render(
+      <>
+        <style>{'[role="menu"][data-state="closed"] { animation-name: menu-exit; }'}</style>
+        <Box pickerTabs={[{ id: "gifs", label: "GIFs", render: () => null }]} />
+      </>,
+    );
+    await user.click(plus());
+    const menu = body().getByRole("menu", { name: "Adicionar" });
+    await user.click(within(menu).getByRole("menuitem", { name: /^Emoji/ }));
+
+    // The pointer can return focus to the menu while its exit animation still keeps it mounted.
+    await act(async () => menu.focus());
+    await act(async () => fireEvent.animationEnd(menu, { animationName: "menu-exit" }));
+    await tick();
+    const picker = body().getByRole("dialog", { name: "Emojis" });
+    expect(within(picker).getByRole("tab", { name: "GIFs" })).toBeTruthy();
+    expect(picker.contains(document.activeElement)).toBe(true);
   });
 
   test("Chamar um agente puts an @ at the caret, after a space, and opens the list", async () => {

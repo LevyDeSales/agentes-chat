@@ -697,7 +697,7 @@ export function Composer({
   const [dragging, setDragging] = useState(false);
   // The emoji picker, opened from the "+" menu and placed on the "+".
   const [picking, setPicking] = useState(false);
-  // The menu closing after its emoji item leaves the focus in the picker (given back to the box, it would close it).
+  // Wait for the menu's exit animation to release focus before opening the picker.
   const toPicker = useRef(false);
   const caretAfter = useRef<number | null>(null);
   // A selection to restore after the text changes (formatting, an emoji).
@@ -1193,9 +1193,9 @@ export function Composer({
         side="top"
         align="start"
         label={add.button}
-        // Back to the text box, unless the emoji item opened the picker, which has the focus.
         onClosed={() => {
-          if (!toPicker.current) ref.current?.focus();
+          if (toPicker.current) setPicking(true);
+          else ref.current?.focus();
           toPicker.current = false;
         }}
         trigger={
@@ -1226,7 +1226,6 @@ export function Composer({
             description={add.emojiText}
             onSelect={() => {
               toPicker.current = true;
-              setPicking(true);
             }}
           >
             {emoji.button}
