@@ -32,7 +32,7 @@ desktop app (macOS, Windows and Linux) in the Desktop workflow (`.github/workflo
 
 ## Checks
 
-Opening a pull request or pushing a new commit to it triggers [CI](.github/workflows/ci.yml).
+Opening or reopening a pull request, or pushing to its branch, triggers [CI](.github/workflows/ci.yml).
 The files changed determine which checks run. For pull requests from forks, GitHub may ask a
 maintainer to approve the run before the checks can start.
 
@@ -47,15 +47,15 @@ maintainer to approve the run before the checks can start.
 | Tests | `bun test <paths>` |
 | No secrets in the history | gitleaks, with `.gitleaks.toml` |
 
-`bun run ci:local` runs all of these in CI's order and prints a PASS/FAIL table (it needs `shellcheck` and
-`gitleaks` installed). Booting the image with `docker-compose.yml` is the one CI check it leaves out.
+`bun run ci:local` runs the checks in the table and prints a PASS/FAIL summary. It needs `shellcheck`
+and `gitleaks` installed.
 
 Tests run on in-memory PGlite with a fake model provider: no `.env`, no Docker, no network. CI runs
 the browser-DOM tests (`apps/web`, `packages/ui`) in a process of their own, apart from the backend
 tests (`packages/*`, `apps/server`) and the phone and desktop tests (`apps/mobile/test`,
 `apps/desktop/test`); run them the same way, or just the files you touched
-(`bun test packages/engine/test/router.test.ts`). A pull request that touches the server, the web
-app, a package or the Docker files also boots the image with `docker-compose.yml`.
+(`bun test packages/engine/test/router.test.ts`). CI also boots the image with `docker-compose.yml`
+when the workflow selects the `shared`, `backend`, `web` or `docker` group.
 
 ## Conventions that matter
 
