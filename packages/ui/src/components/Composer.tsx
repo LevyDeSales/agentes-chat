@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { channelQuery, insertChannelRef } from "../channel-refs";
 import { cx } from "../cx";
 import { composes, onScreenKeyboard } from "../device";
@@ -697,7 +698,9 @@ export function Composer({
   const [dragging, setDragging] = useState(false);
   // The emoji picker, opened from the "+" menu and placed on the "+".
   const [picking, setPicking] = useState(false);
-  // Wait for the menu's exit animation to release focus before opening the picker.
+  // The menu's emoji item was chosen: the picker opens once the menu is gone. Opened while the menu fades out, it lands
+  // under the pointer on top of the menu, the item gets a pointer leave and the menu takes the focus back, which
+  // closes the picker (a non-modal popover closes when the focus leaves it) before it was ever seen.
   const toPicker = useRef(false);
   const caretAfter = useRef<number | null>(null);
   // A selection to restore after the text changes (formatting, an emoji).
@@ -1193,10 +1196,15 @@ export function Composer({
         side="top"
         align="start"
         label={add.button}
+        // Back to the text box, or into the picker when the emoji item was chosen: rendered now, so the picker has
+        // the focus before the menu would give it back to the "+".
         onClosed={() => {
-          if (toPicker.current) setPicking(true);
-          else ref.current?.focus();
+          if (!toPicker.current) {
+            ref.current?.focus();
+            return;
+          }
           toPicker.current = false;
+          if (!disabled) flushSync(() => setPicking(true));
         }}
         trigger={
           <Button
