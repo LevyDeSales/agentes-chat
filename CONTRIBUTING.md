@@ -32,9 +32,9 @@ desktop app (macOS, Windows and Linux) in the Desktop workflow (`.github/workflo
 
 ## Checks
 
-Opening or reopening a pull request, or pushing to its branch, triggers [CI](.github/workflows/ci.yml).
-The files changed determine which checks run. For pull requests from forks, GitHub may ask a
-maintainer to approve the run before the checks can start.
+Opening or reopening a pull request, or pushing to its branch, triggers [CI](.github/workflows/ci.yml)
+when the pull request has no merge conflicts. The changed files determine which checks run.
+For pull requests from forks, GitHub may ask a maintainer to approve the run before the checks can start.
 
 | Check | Command |
 | --- | --- |
