@@ -5,12 +5,14 @@ import {
   type NotebookPage,
   useAgentAccess,
   useAgentBrain,
+  useAgentBrowserSettings,
   useAgentDetail,
   useAgentForYou,
   useAiStatus,
   useApi,
   useApprovalRules,
   useCatalog,
+  useComputer,
   useDms,
   useMemory,
   useMemoryAboutMe,
@@ -24,6 +26,7 @@ import {
   useTakeConnectionOffAgent,
   useUsage,
 } from "@agenteschat/client";
+import { levelWord } from "@agenteschat/client/lib/access-levels";
 import { hidesAgentPage, seesFactsOnly } from "@agenteschat/client/lib/agent-facts";
 import { approvalRuleServer, approvalRuleWords, approvalTitle } from "@agenteschat/client/lib/approval-words";
 import {
@@ -32,11 +35,13 @@ import {
   canTalk,
   editsAgent,
   managesAgent,
+  planKeepsOut,
   seesDetails,
   writesDm,
 } from "@agenteschat/client/lib/audience";
-import { brainLine } from "@agenteschat/client/lib/brain";
+import { brainLine, runCodeNote } from "@agenteschat/client/lib/brain";
 import { effortLevel } from "@agenteschat/client/lib/brain-advanced";
+import { computerNameOf, ownMcpSummary } from "@agenteschat/client/lib/computer";
 import { personalOfText } from "@agenteschat/client/lib/connected";
 import { modelUnpriced } from "@agenteschat/client/lib/endpoints";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
@@ -94,7 +99,6 @@ import {
   type IconName,
   LivePause,
   Locked,
-  PixelOrbit,
   ProviderLogo,
   RoleMark,
   SCREEN_X,
@@ -116,6 +120,8 @@ import { ToastAnchorInView } from "@/ui/Toast";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
+import { SignedOutRows } from "../ai/SignedOutRows";
+import { AgentPlanOwnerOnly } from "../chat/PlanOwnerOnly";
 import { AgentNoDm, LetMeTalkButton } from "../chat/ReachLines";
 import { LandRow } from "../chats/HomeSection";
 import { AgentComputerCard } from "../computer/AgentComputerRow";
@@ -156,6 +162,7 @@ import { openAgentUsage } from "../usage/UsageScreen";
 import { openAgentEdit } from "./AgentEditScreen";
 import { AgentFacts } from "./AgentFacts";
 import { useAgentMailboxes } from "./AgentMailSection";
+import { openAgentTools } from "./AgentToolServersScreen";
 import { ApprovalsLevelRow } from "./ApprovalsLevelRow";
 import {
   agoOf,
@@ -174,6 +181,7 @@ import {
 import { MergeReposSection } from "./MergeReposSection";
 import { MonthPixels } from "./MonthPixels";
 import { openAgentMore } from "./more-link";
+import { PerformanceSection } from "./PerformanceSection";
 import { useMemoryOriginText } from "./useMemoryOriginText";
 import { agoShort, workTitle, workWhere } from "./work";
 
@@ -295,6 +303,12 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const modelLabel = useModelLabel();
   const detail = useAgentDetail(orgId, id);
   const access = useAgentAccess(orgId, id, details);
+  // Its browser is on, but its computer has no Google Chrome: said on the browser's row.
+  const browserNow = useAgentBrowserSettings(orgId, id, details).data;
+  const noChromeOn =
+    browserNow?.chromeMissing && browserNow.machine
+      ? computerNameOf(t, org?.name ?? "", browserNow.machine.name, personal)
+      : null;
   const usage = useUsage(orgId);
   const forYou = useAgentForYou(orgId, id);
   const knows = useMemoryAboutMe(orgId, id);
@@ -305,6 +319,8 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const held = usePlanHold(orgId, org) !== null;
   const aiStatus = useAiStatus(orgId);
   const noAi = !held && aiStateOf(aiStatus.data, id) === "no_ai";
+  // Its own account signed out: said with the account's name, and whether another one thinks for it meanwhile.
+  const signedOut = !held && aiStatus.data?.agents.some((a) => a.agentId === id && a.signedOut);
   const waitingNow = asking[0];
   const look = agentLook(agent);
   const name = agent?.name ?? detail.data?.name ?? "";
@@ -334,6 +350,15 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const memories = knownAboutMe(knows.data);
   const learned = byPlaybook(memories);
   const uses = usesOf(access.data);
+  // The MCP servers on its person's computer: a setting of their own, apart from Run code (ADR 0252 addendum).
+  const pc = useComputer(orgId, id, decides && details);
+  const ownMcp = pc.data?.target.kind === "machine" ? pc.data.ownMcp : null;
+  const ownMcpMachine = pc.data?.target.kind === "machine" ? pc.data.target.name : "";
+  // Its CLI's own shell and files go with "Run code", its files alone with "Files only", as the web's row says.
+  const shellSub = (area: string, level: string) => {
+    const note = runCodeNote(t, area, agent?.brain?.kind, level);
+    return note ? { sub: note, subLines: 3 } : {};
+  };
   const connected = useConnectedById();
   // Other people's personal connections it holds: who manages connectors or agents and its owner may only turn them off.
   const takesOff = details && (decides || can(org, "manage_connectors"));
@@ -537,7 +562,11 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
     Boolean(status?.card) && statusCardShown(statusLine, { working: busy, asking: asking.length > 0 });
   const nowBlock = (
     <>
-      {noAi ? (
+      {signedOut ? (
+        <View style={styles.block}>
+          <SignedOutRows agentIds={[id]} />
+        </View>
+      ) : noAi ? (
         <View style={styles.block}>
           <GroupedList>
             <GroupedRow
@@ -590,15 +619,12 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       {work.length > 0 ? (
         <>
           <GroupedHeader>{t("mobile.home.workingNow")}</GroupedHeader>
+          {/* Each piece of its work led by its face in its aura (ADR 0084 §26), not a spinner in its colour. */}
           <GroupedList>
             {work.map((w) => (
               <GroupedRow
                 key={w.key}
-                leading={
-                  <View style={styles.orbit}>
-                    <PixelOrbit color={look.color} size={14} />
-                  </View>
-                }
+                leading={<Face who={{ type: "agent", id }} size={36} mode="run" live={false} />}
                 label={workTitle(t, w)}
                 sub={[w.what ? workWhere(t, w) : null, agoShort(t, agoOf(w.since, now))].filter(Boolean).join(" · ")}
                 chevron
@@ -663,6 +689,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
         // What didn't load is never "Nothing yet": what happened, and the way to ask again.
         <LoadFailed onRetry={() => void forYou.refetch()} />
       ) : null}
+      <PerformanceSection orgId={orgId} agentId={id} enabled={decides} />
     </TabPage>
   );
 
@@ -706,7 +733,15 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                   key={u.key}
                   icon={AREA_ICON[u.label.area] ?? "doc"}
                   label={t(`mobile.intentAgents.uses.area.${u.label.area}`, { defaultValue: u.label.area })}
-                  value={t(`mobile.intentAgents.uses.level.${u.level}`)}
+                  {...shellSub(u.label.area, u.level)}
+                  {...(u.label.area === "browser" && noChromeOn
+                    ? { sub: t("browser.chrome.notFound", { computer: noChromeOn }), subLines: 2 }
+                    : {})}
+                  value={
+                    u.level === "read" && levelWord(u.label.area, "read") === "files"
+                      ? t("access.level.files")
+                      : t(`mobile.intentAgents.uses.level.${u.level}`)
+                  }
                 />
               ) : (
                 <GroupedRow
@@ -722,7 +757,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                   label={u.label.text}
                   {...(u.personal
                     ? {
-                        sub: t("vault.tab.personal"),
+                        status: t("vault.tab.personal"),
                         hint: {
                           name: t("common.about", { label: u.label.text }),
                           text: t("connectors.personal.worksWhenAsked"),
@@ -778,7 +813,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                 key={`mail:${m.id}`}
                 icon="mail"
                 label={m.address}
-                {...(m.sub ? { sub: m.sub, subLines: 2 } : {})}
+                {...(m.sub ? { status: m.sub, subLines: 2 } : {})}
                 {...(m.hint ? { hint: m.hint } : {})}
                 value={m.level}
                 // The value changes in its row, through the app's picker: its mark, not a chevron to a screen.
@@ -789,6 +824,23 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                   : {})}
               />
             ))}
+            {ownMcp ? (
+              // Its own screen, beside the apps and the approvals level: what the agent can reach, in one place.
+              <GroupedRow
+                key="own-mcp"
+                icon="plug"
+                label={t("agentPage.toolServers.title", { machine: ownMcpMachine })}
+                labelLines={2}
+                hint={{
+                  name: t("common.about", { label: t("agentPage.toolServers.title", { machine: ownMcpMachine }) }),
+                  text: t("access.ownMcp.note"),
+                }}
+                status={ownMcpSummary(t, ownMcp)}
+                subLines={2}
+                chevron
+                onPress={() => openAgentTools(id)}
+              />
+            ) : null}
             {decides ? (
               // A new service for this agent starts in Conectores (who uses it is chosen there).
               <GroupedRow
@@ -915,7 +967,9 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const talksHere = details || !ownerId;
   // My roles don't write to agents in DMs (ADR 0085 addendum of 2026-12-02): the way to its channel instead of the field.
   const noDm = Boolean(agent) && canTalk(agent) && !writesDm(org, agent);
-  const docked = talksHere && talkable && !noDm;
+  // Its audience takes me, but its plan answers only its owner: said in place of the field, with the way out.
+  const planOnly = Boolean(planKeepsOut(agent));
+  const docked = talksHere && talkable && !noDm && !planOnly;
   // Its person changes its look; who edits it, its role and instructions; who manages it, everything ("Editar", as the
   // web's Configurações). The right hand's settings open for everyone: each person has their own there.
   const edit = rightHand
@@ -986,6 +1040,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
           ) : null}
           {agent ? <LetMeTalkButton agent={agent} /> : null}
           {agent && noDm ? <AgentNoDm agent={agent} /> : null}
+          {agent && planOnly && !noDm ? <AgentPlanOwnerOnly agent={agent} /> : null}
         </View>
 
         {rightHand && agent ? (
@@ -1795,8 +1850,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   block: { marginTop: 16 },
-  // The orbit centered in the row's 36 leading column, where a tile would sit.
-  orbit: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   pixels: { marginBottom: 12 },
   apart: { marginTop: 24 },
   src: { flexDirection: "row", alignItems: "center", gap: 6 },

@@ -10,15 +10,15 @@ import { AppState, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
-import { haptics, PixelOrbit, SCREEN_X, Text, useReducedMotion, useTheme, weights } from "@/ui";
+import { haptics, Text, useReducedMotion, useTheme, weights } from "@/ui";
 import { Glass } from "@/ui/Glass";
 import { router } from "@/ui/navigation";
 import { rippleOf } from "@/ui/ripple";
+import { TOOLBAR_MARGIN } from "@/ui/toolbar-glass";
 import { useWaitingItems } from "../chats/useWaitingItems";
 import { chooseAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useDirectory, useOrgId } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
 import { useActiveWork } from "../shared/queries";
 import { askToStop, useStopper } from "../task-manager/hooks";
 import {
@@ -171,15 +171,11 @@ export function WorkAlongLine({ lead, others, inline = false }: { lead: WorkItem
             </Text>
           ))}
         </View>
-        {!inline ? (
-          <View style={styles.end}>
-            {lead.waiting ? null : <PixelOrbit color={agentLook(agent).color} size={14} />}
-            {others > 0 ? (
-              <Text variant="footnote" tone="muted" style={styles.count}>
-                {t("mobile.along.more", { count: others })}
-              </Text>
-            ) : null}
-          </View>
+        {/* Its face in its aura says it works (ADR 0084 §26): after the words, only how many more. */}
+        {!inline && others > 0 ? (
+          <Text variant="footnote" tone="muted" style={styles.count}>
+            {t("mobile.along.more", { count: others })}
+          </Text>
         ) : null}
       </Pressable>
     </LivePause>
@@ -229,7 +225,8 @@ export function AlongStrip() {
 
 /**
  * On the iPhone where the system's bottom toolbar stands in the tab bar's place (`features/dock/SectionBar`): the same
- * line in a capsule of the system's glass over the toolbar, the screen's width less its margins. It is simply there,
+ * line in a capsule of the system's glass over the toolbar, as wide as the toolbar's items (its margins,
+ * `TOOLBAR_MARGIN`), so its ends line up with the places button and the search field under it. It is simply there,
  * with no fade: the system's glass is not drawn at all under a view that starts at no opacity. It stands over the
  * toolbar's glass by the screen's bottom edge, as the system places the toolbar (`TOOLBAR_RISE`), not by the bottom
  * safe area. It reads the line itself, so its clock redraws only it; the lists keep its room at their end
@@ -300,13 +297,12 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, flexDirection: "row" },
   give: { flexShrink: 1 },
   keep: { flexShrink: 0 },
-  end: { flexDirection: "row", alignItems: "center", gap: 8 },
   count: { fontVariant: ["tabular-nums"] },
   // Clips the strip while it slides up from behind the tab bar.
   room: { position: "absolute", left: 0, right: 0, height: STRIP_HEIGHT, overflow: "hidden" },
   strip: ANDROID
     ? { height: STRIP_HEIGHT, flexDirection: "row" }
     : { height: STRIP_HEIGHT, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: "row" },
-  over: { position: "absolute", left: SCREEN_X, right: SCREEN_X },
+  over: { position: "absolute", left: TOOLBAR_MARGIN, right: TOOLBAR_MARGIN },
   capsule: { height: ALONG_LINE, borderRadius: ALONG_LINE / 2, flexDirection: "row", overflow: "hidden" },
 });

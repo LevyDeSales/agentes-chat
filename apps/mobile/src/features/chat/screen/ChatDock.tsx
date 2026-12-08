@@ -1,4 +1,4 @@
-import { canTalk, writesDm } from "@agenteschat/client/lib/audience";
+import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audience";
 import type { Wallpaper } from "@agenteschat/client/lib/wallpaper";
 import { LinearGradient } from "expo-linear-gradient";
 import { type ComponentProps, type ComponentRef, type ReactNode, type RefObject, useCallback } from "react";
@@ -26,7 +26,10 @@ import type { KeyboardValues } from "../list-end";
 import { insertRef, refQuery } from "../mentions";
 import { NoAiBanner } from "../NoAiBanner";
 import type { noAiBanner } from "../no-ai-banner";
+import { AgentPlanOwnerOnly } from "../PlanOwnerOnly";
 import { AgentLocked, AgentNoDm, UnavailableLines } from "../ReachLines";
+import { SelectingBar } from "../SelectingWords";
+import type { SelectingStore } from "../selecting";
 import { TeamStalledLine } from "../TeamStalledLine";
 import { withOpacity } from "../turn";
 import type { ListPlacement } from "./ChatList";
@@ -71,6 +74,8 @@ export function ChatDock({
   toEnd,
   floatRest,
   composerFloat,
+  selecting,
+  onQuoteText,
   composerRef,
   onComposerBoxLayout,
   bottomPad,
@@ -190,6 +195,10 @@ export function ChatDock({
     floatRest: AnimatedViewStyle;
     capsuleRest: AnimatedViewStyle;
     composerFloat: ComposerFloatSlot;
+    /** A message's words open to select ("Select text"): the bar that copies or quotes them, over the box. */
+    selecting: SelectingStore;
+    /** "Quote" on the selected passage: into the field as a quote (`useChatSend`'s `quoteText`). */
+    onQuoteText: (text: string, messageId: string) => void;
     composerRef: RefObject<ComponentRef<typeof View> | null>;
     onComposerBoxLayout: (e: LayoutChangeEvent) => void;
     bottomPad: number;
@@ -211,7 +220,11 @@ export function ChatDock({
   // The field's row as laid out, for the box's ground (`DockBox`); only while the box holds the field.
   const fieldRow = useSharedValue(0);
   const onFieldHeight = useCallback((height: number) => fieldRow.set(height), [fieldRow]);
-  const fieldShown = !org?.deletion && member && !(dmAgent && !canTalk(dmAgent)) && channel?.can?.post !== false;
+  const fieldShown =
+    !org?.deletion &&
+    member &&
+    !(dmAgent && (!canTalk(dmAgent) || planKeepsOut(dmAgent))) &&
+    channel?.can?.post !== false;
   return (
     <KeyboardStickyView offset={{ opened: lift }} style={styles.composerDock} pointerEvents="box-none">
       {/* First in the dock, so everything in it draws over the face. Unseen until a pull past the end: it
@@ -237,6 +250,7 @@ export function ChatDock({
       {/* Its rest padding moves on the UI thread with the keyboard; the fold's room is added around it. */}
       <View pointerEvents="box-none" style={room && padPastFold(room, 0)}>
         <Animated.View style={[styles.float, floatRest]} pointerEvents="box-none">
+          <SelectingBar store={selecting} onQuote={onQuoteText} />
           <ComposerFloat slot={composerFloat} />
         </Animated.View>
       </View>
@@ -300,6 +314,9 @@ export function ChatDock({
         ) : member && dmAgent && !writesDm(org, dmAgent) ? (
           // My roles don't write to agents in DMs (ADR 0085 addendum of 2026-12-02): the history stays readable.
           <AgentNoDm agent={dmAgent} />
+        ) : member && dmAgent && planKeepsOut(dmAgent) ? (
+          // Its audience takes me, but its plan answers only its owner: why, and the way out, before I write.
+          <AgentPlanOwnerOnly agent={dmAgent} />
         ) : member && channel?.can?.post === false ? (
           // The channel's exceptions keep me from sending here (ADR 0134): reading stays open.
           <Text variant="footnote" tone="muted" style={styles.readOnly}>

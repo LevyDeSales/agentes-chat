@@ -240,10 +240,15 @@ people than asked.
     `no_update`.
 21. **The card (2026-12).** Every card has the same parts in the same places, on the web and the phone: the small
     title with when its data was read in its corner (the card's buttons take that corner under the pointer, the time
-    gone first); how a number moved on its own line; a chart's unit as a quiet word; a number's trend edge to edge;
-    and the agent's foot, one line 56 high in the light tone of its chart, last on every card: its face, its name and its note. The time, the numbers
-    and the bars' ends close on one edge. Building or updating, a light in the agent's tone runs round the card's
-    edge and the foot says what the agent is doing (`step`, else building/updating), its face in the working orbit; a
+    gone first); how a number moved on its own line; a chart's unit as a quiet word; a number's trend edge to edge,
+    as tall as the card's free height (no empty band between the number and its line), its dither faded out 10 over
+    the foot; and the agent's foot, one line on the card itself under a hairline, last on every card: its face, its
+    name and its note. The face has the same room over, under and beside it, the foot's height kept (16 on the web,
+    14 on a phone's board, 12 on its strip). Every line's dither, the chat's charts' too, starts in the line's own
+    cell, solid a few cells deep, and is cut on the curve, so it meets the stroke with no gap and no steps; a widget's
+    last point is a square ringed in the card's color. "Ask for a change" names its agent in the field's own chip.
+    The time, the numbers and the bars' ends close on one edge. Building or updating, a light in the agent's tone runs round the card's
+    edge and the foot says what the agent is doing (`step`, else building/updating), its face in its aura (ADR 0084 §25); a
     first build shows the agent's dither wave, an update keeps the last data readable and only its trend breathes.
     Under the pointer the card stays put and its agent, on its own with no tile, peeks over the top edge. A board is a mosaic: each card as
     tall as what it holds up to a cap (then "See more"), heights in steps of 24 so cards that nearly match side by
@@ -253,6 +258,19 @@ people than asked.
     grid for every row, the checks as ticks, the state in words in the attention tone), `funnel` (each step's bar the
     first step's width: those who got there full, those that step lost light; its number at the edge, the share that
     went on beside its name) and `share` (one bar cut in the agent's dither, densest first, and a legend in percent).
+22. **The agent comments on its data (2026-12).** The foot of §21 goes: what the agent says is a balloon right after
+    the block, in the chat's bubble tone (the ink at 6% on the card, 10% on dark), its face in its small tile inside
+    (16), one line ending in "…" with the whole sentence on hover (the panel shows it whole). Under a number it sits
+    right under it and how it moved, its corner by the number tight, and the trend runs after it edge to edge down to
+    the card's bottom, so a number's card is a step shorter (252 for 276 on the web); after any other block it closes
+    the card. Its name is read to a screen reader before its words, not shown: the face says who. Building or updating,
+    the balloon says the step. With nothing to say, its face and name close the card; a failure or a wait says why in
+    the same place, and no card has a hairline over its foot. On the phone the same balloon closes a board's card and
+    the strip's (16 both). The charts are lighter: the dither's cell is 1 point (2 before), its tones a step nearer the
+    card, solid 2 cells under the line and then thinning, near and far tones mixed on one threshold, out by the
+    bottom; the line is 1.5 on a card (1.8 in the chat, 2.25 big), the bars' tile 1 px and their edge 1. On the phone a trend that closes the card (under the balloon, or on a card with no foot of the agent's) runs into
+    the card's bottom edge with its dither held solid the last two rows and its end columns filled, so no empty band
+    is left under it; only over the agent at rest does it end 6 over it, thinned out by then.
 
 ## Consequences
 

@@ -47,6 +47,7 @@ import {
   asksForPhone,
   desktopPlatform,
   desktopRenderer,
+  followWindowSeen,
   inDesktopApp,
 } from "./lib/desktop";
 import { dropKeylessKeyEvents, tolerateForeignDomEdits } from "./lib/dom-guard";
@@ -88,7 +89,11 @@ const earlyInstance = api.system.instance();
 earlyMe?.catch(() => undefined);
 earlyInstance.catch(() => undefined);
 void authConfig.then(
-  (config) => startErrorReports(config.errorReports ?? null),
+  (config) =>
+    startErrorReports(
+      (inDesktopApp() && config.desktopErrorReports !== undefined ? config.desktopErrorReports : config.errorReports) ??
+        null,
+    ),
   () => startErrorReports(null),
 );
 // The address people open, for the links this page hands out (ADR 0265 §5: the desktop app's own server opens here at
@@ -126,8 +131,9 @@ if (platform) {
   if (renderer) document.documentElement.dataset.desktopRenderer = renderer;
   if (renderer === "cpu") holdSkies();
 }
-// Nobody looking (hidden, in the background with the pointer elsewhere, or no input for a while): skies, agents and
-// the stylesheets' loops stand still (`data-sight`, ADR 0228).
+// Out of sight, skies, agents and the stylesheets' loops stand still; behind another window or with no input for a
+// while, only decoration does (`data-sight`, ADR 0228).
+followWindowSeen();
 watchSight();
 // Focus rings only while the keys move the focus (`data-pointer` on <html>, read by the stylesheet).
 trackInput();

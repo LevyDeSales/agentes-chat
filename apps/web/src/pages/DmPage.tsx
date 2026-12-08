@@ -1,6 +1,13 @@
 import type { DmTarget } from "@agenteschat/client";
 import { addDm } from "@agenteschat/client";
-import { audienceNotice, canTalk, othersPrivateAgent, seesDetails, writesDm } from "@agenteschat/client/lib/audience";
+import {
+  audienceNotice,
+  canTalk,
+  othersPrivateAgent,
+  planKeepsOut,
+  seesDetails,
+  writesDm,
+} from "@agenteschat/client/lib/audience";
 import { greetingSuggestions } from "@agenteschat/client/lib/chat";
 import { errorCode, isGone } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -19,12 +26,14 @@ import { ComputerButton } from "@/components/computer/ComputerDialog";
 import { ErrorState } from "@/components/Loading";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
+import { PlanOwnerOnlyNote } from "@/components/PlanOwnerOnly";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { LetMeTalkButton, NoDmNote, WorksForNote } from "@/components/ReachLines";
 import { RightHandIntro } from "@/components/RightHandIntro";
 import { HeaderSearch } from "@/components/search/HeaderSearch";
 import { AgentTasksPill } from "@/components/tasks/AgentTasksPanel";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useAgentPresence } from "@/hooks/usePresence";
 import { ChannelPage, ChannelSkeleton, type DmSideControl } from "./ChannelPage";
 
 /** A direct message with an agent or a person: the channel layout with its own header and empty state. */
@@ -51,6 +60,8 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
   const person = "userId" in target ? dir.memberById.get(target.userId) : undefined;
   const name = agent?.name ?? person?.name ?? "";
   const rightHand = isRightHand(agent);
+  // At work anywhere, its face here wears its aura (ADR 0084 §26).
+  const working = useAgentPresence(agent?.id)?.presence === "working";
   // A new agent's setup checklist (ADR 0155 §2) for whoever sets it up: its greeting and the checklist on top.
   const setup = useSetupSteps(agent).length > 0;
   const setupSettled = useSetupSettled(agent);
@@ -115,7 +126,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
         <DmWho agentId={agent?.id} userId={person?.userId} label={t("profile.of", { name })} tip={agentLine}>
           <div className="dm-who__text">
             {agent ? (
-              <AgentAvatar agentId={agent.id} name={agent.name} />
+              <AgentAvatar agentId={agent.id} name={agent.name} running={working} />
             ) : (
               <Avatar name={name} imageUrl={person?.image} />
             )}
@@ -176,7 +187,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
         composerTarget: name,
         ...(rightHand && agent
           ? {
-              composerLabel: `${t("channel.composerDm", { name })} · ${t("rightHand.composerHint")}`,
+              composerLabel: t("channel.composerDm", { name }),
               intro: <RightHandIntro agent={agent} channelId={dm.data.channelId} />,
             }
           : setup && agent
@@ -195,6 +206,9 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
             <WorksForNote agent={agent} owner={ownerToReach} />
           ) : agent && noDm ? (
             <NoDmNote agent={agent} />
+          ) : agent && planKeepsOut(agent) ? (
+            // Its audience takes me, but its plan answers only its owner: why, and the way out, before I write.
+            <PlanOwnerOnlyNote agent={agent} />
           ) : undefined,
         emptyText: agent ? t("dm.emptyAgent", agentGrammar(agent.name)) : undefined,
         emptyTitle: agent ? t("chat.sayHiAgent", agentGrammar(agent.name)) : t("chat.sayHiPerson", { name }),

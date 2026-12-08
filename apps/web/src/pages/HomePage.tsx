@@ -27,10 +27,11 @@ import { waitingParts, waitingText } from "@agenteschat/client/lib/missions";
 import { allItems, waitingCardOf, widgetNoticeOf } from "@agenteschat/client/lib/notifications";
 import { recentDid, recentFace, recentName, recentTarget, recentWhere } from "@agenteschat/client/lib/recents";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { zoneOf } from "@agenteschat/client/lib/routines";
 import { dayPart } from "@agenteschat/client/lib/welcome";
 import { WORKING_POLL_MS, type WorkItem, workByAgent, workingNow } from "@agenteschat/client/lib/working";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { AvatarStack, Composer, EmptyState, Icon, OrbitGlyph, PageHeader, Select } from "@agenteschat/ui";
+import { AvatarStack, Composer, EmptyState, Icon, PageHeader, Select } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -581,7 +582,7 @@ function MissionRow({ m, dir }: { m: Mission; dir: Dir }) {
 }
 
 /**
- * An agent at work, its face in the orbit (as in the sidebar): whom it helps (work another agent handed it, listed where
+ * An agent at work, its face in its aura (as in the sidebar): whom it helps (work another agent handed it, listed where
  * it was handed off), else its line (ADR 0084), else what it is on, where and since when. It opens the conversation, at
  * the reply that handed it off.
  */
@@ -605,11 +606,7 @@ function WorkRow({ w, dir, now }: { w: WorkItem; dir: Dir; now: number }) {
   const meta = [where, relativeTime(t, i18n.language, w.since, new Date(now))].filter(Boolean).join(" · ");
   const body = (
     <RowBody
-      face={
-        <OrbitGlyph appearance={lookOf(agent)}>
-          <AgentAvatar agentId={w.agentId} name={name} channelId={w.channelId} />
-        </OrbitGlyph>
-      }
+      face={<AgentAvatar agentId={w.agentId} name={name} channelId={w.channelId} running />}
       title={<b>{name}</b>}
       sub={helping ?? (line ? [line.emoji, line.text].filter(Boolean).join(" ") : w.what)}
       meta={meta}
@@ -666,7 +663,7 @@ function RoutineRow({ r, dir, now }: { r: Routine; dir: Dir; now: number }) {
           face={<AgentAvatar agentId={r.agentId} name={name} />}
           title={<b>{r.name}</b>}
           sub={name}
-          meta={r.nextRunAt ? upcomingAt(t, i18n.language, r.nextRunAt, new Date(now)) : null}
+          meta={r.nextRunAt ? upcomingAt(t, i18n.language, r.nextRunAt, new Date(now), zoneOf(r)) : null}
         />
       </Link>
     </li>

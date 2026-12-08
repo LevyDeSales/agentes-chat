@@ -163,10 +163,10 @@ describe("the working row at the conversation's end (the bar above the composer 
     const { socket } = await open();
     await sendText("@atlas olha o deploy");
     expect(bar().textContent).toBe("Atlas pensando…");
-    // An agent at work: its face leads the row with its rings, no pixel orbit and no dots (those are for people typing).
+    // An agent at work: its face leads the row in its aura, no pixel orbit and no dots (those are for people typing).
     expect(typingBar().querySelector(".ac-pixspin")).toBeNull();
     expect(document.querySelector(".working-tail .ac-typing__dots")).toBeNull();
-    expect(tailFace()?.querySelector(".ac-orbit .ac-avatar--agent")).not.toBeNull();
+    expect(tailFace()?.querySelector(".ac-avatar--agent > .ac-aura")).not.toBeNull();
     // The words are the bar's.
     expect(rowsWith("Atlas está")).toHaveLength(0);
     await settle(4);
@@ -180,7 +180,7 @@ describe("the working row at the conversation's end (the bar above the composer 
     expect(document.querySelector(".ac-msg--streaming")).toBeNull();
     expect(rowsWith("Deploy ok")).toHaveLength(0);
     expect(bar().textContent).toBe("Atlas escrevendo…");
-    expect(tailFace()?.querySelector(".ac-orbit .ac-avatar--agent")).not.toBeNull();
+    expect(tailFace()?.querySelector(".ac-avatar--agent > .ac-aura")).not.toBeNull();
     await push(socket, { type: "agent.idle", ...run });
     await settle();
     expect(bar().textContent).toBe("");
@@ -311,8 +311,8 @@ describe("the working row at the conversation's end (the bar above the composer 
     const people = typers().querySelector(".ac-typing__people");
     expect(people?.textContent).toBe("João está digitando…");
     expect(people?.querySelector(".ac-typing__typers")?.textContent).toBe("João");
-    // Two agents, two faces: the first's with its rings leading the row, the other small on the line; never a person's.
-    expect(tailFace()?.querySelector(".ac-orbit")).not.toBeNull();
+    // Two agents, two faces: the first's in its aura leading the row, the other small on the line; never a person's.
+    expect(tailFace()?.querySelector(".ac-aura")).not.toBeNull();
     expect(typingBar().querySelectorAll(".ac-typing__tok")).toHaveLength(1);
     expect(typingBar().querySelector(".ac-avatar--person")).toBeNull();
     expect(typingBar().querySelector(".ac-pixspin")).toBeNull();
@@ -1266,7 +1266,7 @@ describe("memory changes and proposals in the chat", () => {
     expect(screen().getByRole("group", { name: "Proposta de mudança de Ada" })).toBeTruthy();
   });
 
-  test("a proposal in the chat: Ver a mudança opens the diff, nothing to edit or decide; its review's end lands live", async () => {
+  test("a proposal in the chat: Ver a mudança opens the diff, nothing to edit or decide; its review's end lands live as the quiet line", async () => {
     const state = seedState();
     state.messages.push({
       id: "msg-prop",
@@ -1311,12 +1311,12 @@ describe("memory changes and proposals in the chat", () => {
       }),
     );
     await settle(4);
-    const done = screen().getByRole("group", { name: "Proposta de mudança de Ada" });
-    expect(done.classList.contains("rq--ended")).toBe(true);
-    expect(done.querySelector(".rq-done__mark[data-done]")).not.toBeNull();
-    expect(done.querySelector(".rq__answer-text")?.firstChild?.textContent).toBe("Aplicado pela Ada");
-    expect(done.querySelector(".rq__answer-note")?.textContent).toBe("O João pediu isso três vezes.");
-    expect(within(done).getByRole("button", { name: "Desfazer" })).toBeTruthy();
+    // Made: the card gives way to the agent's quiet line, with the change behind a button and Undo.
+    expect(screen().queryByRole("group", { name: "Proposta de mudança de Ada" })).toBeNull();
+    const line = document.querySelector(".ag-rc") as HTMLElement;
+    expect(line.querySelector(".ag-rc__sentence")?.textContent).toContain("Mudei as instruções de");
+    expect(within(line).getByRole("button", { name: "Ver a mudança" })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Desfazer" })).toBeTruthy();
     expect(state.calls.some((c) => c.method === "proposals.accept")).toBe(false);
   });
 });

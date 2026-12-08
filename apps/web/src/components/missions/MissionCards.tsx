@@ -54,6 +54,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  CloseButton,
   EventPill,
   EventPillAction,
   EventPillMore,
@@ -73,7 +74,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { FoldedBody } from "@/chat/FoldedBody";
-import { ActorAvatar, AgentAvatar, AgentSpinner } from "@/components/AgentAvatar";
+import { ActorAvatar, AgentAvatar, WorkingFace } from "@/components/AgentAvatar";
 import { ArtifactCard } from "@/components/artifacts/ArtifactCard";
 import { useChannelActions } from "@/components/channel-actions";
 import { MachineIcon, TerminalFallback } from "@/components/machine-bits";
@@ -241,7 +242,7 @@ export function MissionPlanCard({ plan: meta }: { plan: MissionPlanMeta }) {
       ) : waitPlan ? (
         <div className="mi-plan__drafting" role="status">
           <p>
-            <AgentSpinner agentId={m?.agentId} />
+            <WorkingFace agentId={m?.agentId} />
             {names
               ? t("missions.plan.drafting", { executor, computer, context: xg.context })
               : t("missions.plan.draftingNoComputer", { executor, context: xg.context })}
@@ -1472,7 +1473,7 @@ export function MissionEphemeral({
       <div className="mi-ephemeral__head">
         <Icon name={kind === "summary" ? "layers" : "document"} size={16} />
         <b>{t(`missions.ephemeral.${kind}`)}</b>
-        <Button size="sm" variant="ghost" iconOnly icon="close" aria-label={t("common.close")} onClick={onClose} />
+        <CloseButton onClick={onClose} />
       </div>
       {kind === "summary" ? (
         summary.data ? (
@@ -1557,7 +1558,7 @@ export function MissionSetupCard({ setup, threadId }: { setup: MissionSetupMeta;
       )}
       {state === "preparing" ? (
         <p className="mi-hint mi-setup__now ac-iconline">
-          <AgentSpinner agentId={m?.agentId} />
+          <WorkingFace agentId={m?.agentId} />
           {t("missions.setup.preparing")}
         </p>
       ) : state === "ready" ? (

@@ -4,6 +4,8 @@ import {
   consultChoiceOf,
   consultChoices,
   consultLineState,
+  consultPivot,
+  consultReasonText,
   openableConsultation,
 } from "@agenteschat/client/lib/consult-group";
 import { namesText } from "@agenteschat/client/lib/format";
@@ -17,7 +19,6 @@ import {
   Button,
   EmptyState,
   LineIcon,
-  PixelOrbit,
   SCREEN_X,
   Segmented,
   SHEET_BAR,
@@ -31,9 +32,9 @@ import { SHEET_TOP } from "@/ui/Sheet";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { Lightbox } from "../lightbox/Lightbox";
 import { chatHref } from "../links/logic";
+import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
 import { FocusLive, goBack } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { ChatSkeleton } from "./ChatSkeleton";
@@ -105,7 +106,9 @@ function Consultation({
     () => (several ? (listed.data ?? []).filter((x) => group?.includes(x.id)) : []),
     [several, group, listed.data],
   );
-  const choices = consultChoices(items, Date.now(), items[0]?.agentId).filter((ch) => openableConsultation(ch.opens));
+  // Several agents asking one ("Theo and Iris ⇄ Atlas"): one choice per asker, the agent they asked naming the screen.
+  const pivot = consultPivot(items);
+  const choices = consultChoices(items, Date.now(), pivot).filter((ch) => openableConsultation(ch.opens));
   const [pick, setPick] = useState(opened);
   const picked = consultChoiceOf(choices, items, pick) ?? choices[0];
   // On the chosen agent's own exchange as its asker asked it, so the title and "Falar com" stay on the asker.
@@ -116,10 +119,12 @@ function Consultation({
   const q = query.data?.consultation;
   const list = query.data?.messages ?? [];
   const asker = q ? dir.agentById.get(q.agentId) : undefined;
+  const pivotName = pivot && pivot !== q?.agentId && choices.length > 1 ? dir.agentById.get(pivot)?.name : undefined;
   const consulted = q ? dir.agentById.get(q.consultedAgentId) : undefined;
   const from = agentGrammar(asker?.name ?? t("mobile.chat.someone"));
   const to = agentGrammar(consulted?.name ?? t("mobile.chat.someone"));
   const state = q ? consultLineState(q, Date.now()) : null;
+  const reason = q ? consultReasonText(t, q, from.name) : null;
   // The consulted agent's own words came: its last one is the answer. Left out (its run also answers a question
   // from another conversation), the answer shows on its own.
   const said = list.some((m) => m.author.id === q?.consultedAgentId && m.channelId !== channelId);
@@ -128,7 +133,7 @@ function Consultation({
   // the sheet's own color, with its height kept free under the last row. The list is the sheet's scroll view.
   const title = q
     ? t("chat.consultPanel.title", {
-        from: from.name,
+        from: pivotName ?? from.name,
         to:
           choices.length > 1
             ? namesText(
@@ -218,15 +223,23 @@ function Consultation({
             <MessageText body={q.answer} />
           </View>
         ) : null}
-        {q && state && state !== "answered" ? (
+        {/* An answer kept with the agents (its run answers agents only) still says it came. */}
+        {q && state && (state !== "answered" || !q.answer) ? (
           <View style={[styles.line, styles.pad]} accessibilityLiveRegion="polite">
             {state === "working" ? (
-              <LineIcon variant="caption" size={12} mark>
-                <PixelOrbit color={agentLook(consulted).color} size={12} />
+              // The consulted agent at work: its face in its aura, not a spinner in its colour (ADR 0084 §26).
+              <LineIcon variant="caption" size={16} mark>
+                <AgentFace agentId={q.consultedAgentId} size={16} mode="run" live={false} />
               </LineIcon>
             ) : (
               <LineIcon
-                name={state === "waiting" || state === "offline" || state === "handedOn" ? "wait" : "clock"}
+                name={
+                  state === "delivered" || state === "answered"
+                    ? "check"
+                    : state === "waiting" || state === "offline" || state === "handedOn"
+                      ? "wait"
+                      : "clock"
+                }
                 size={12}
                 color={c.faint}
                 variant="caption"
@@ -234,6 +247,7 @@ function Consultation({
             )}
             <Text variant="caption" tone="faint" style={styles.grow}>
               {consultLineLabel(t, state, q, to)}
+              {reason ? `\n${reason}` : ""}
             </Text>
           </View>
         ) : null}
