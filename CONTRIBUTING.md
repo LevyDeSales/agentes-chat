@@ -50,12 +50,16 @@ maintainer to approve the run before the checks can start.
 `bun run ci:local` runs the checks in the table and prints a PASS/FAIL summary. It needs `shellcheck`
 and `gitleaks` installed.
 
-Tests run on in-memory PGlite with a fake model provider: no `.env`, no Docker, no network. CI runs
-the browser-DOM tests (`apps/web`, `packages/ui`) in a process of their own, apart from the backend
-tests (`packages/*`, `apps/server`) and the phone and desktop tests (`apps/mobile/test`,
-`apps/desktop/test`); run them the same way, or just the files you touched
-(`bun test packages/engine/test/router.test.ts`). CI also boots the image with `docker-compose.yml`
-when the workflow selects the `shared`, `backend`, `web` or `docker` group.
+Tests use in-memory PGlite and a fake model provider. They run without `.env`, Docker or network access.
+CI and `ci:local` run the browser-DOM suite (`apps/web`, `packages/ui`) with Bun's `--parallel` flag
+so each file gets a fresh JavaScript global environment. Both run the new event dialog tests separately
+with `RUN_NEW_EVENT=1 bun test --timeout 20000 apps/web/test/new-event.test.tsx`.
+Backend tests (`apps/server` and packages such as `packages/engine`) and phone and desktop tests
+(`apps/mobile/test`, `apps/desktop/test`) run separately from the DOM suite. To run a single file,
+pass its path to Bun, as in `bun test ./packages/engine/test/router.test.ts`.
+
+CI also boots the image with `docker-compose.yml` when the workflow selects the `shared`, `backend`,
+`web` or `docker` group.
 
 ## Conventions that matter
 
