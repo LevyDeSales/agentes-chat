@@ -8089,7 +8089,7 @@ export const ptBR = {
     leftOutBy_female: "Não aplicado pela {{name}}",
     leftOut: "Não aplicado",
     reviewLine: {
-      noReviewLegacy: "A alteração não foi aplicada porque não foi possível revisá-la naquele momento.",
+      noReviewLegacy: "Não foi possível revisar a alteração naquele momento.",
       noAnswer: "A revisão não respondeu sobre isso.",
       leftOut: "A revisão não viu motivo para aplicar agora.",
       ruleRefused: "A regra que isso adicionaria foi recusada pelas verificações de conteúdo.",
