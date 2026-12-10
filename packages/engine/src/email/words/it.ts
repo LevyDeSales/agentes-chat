@@ -710,6 +710,57 @@ export const words: EmailWords = {
       why: (surface) =>
         `Ricevi questa email perché qualcuno su ${surface} ha chiesto di collegare il tuo account agentes.chat.`,
     },
+    shared: {
+      subject: (surface) => `Un altro account è stato collegato al tuo ${surface}`,
+      preheader: "Il tuo collegamento funziona come prima. Se non sei stato tu, scollega il tuo.",
+      headline: (surface) => `Un altro account sul tuo ${surface}`,
+      body: (surface, display) => [
+        { b: display },
+        ` su ${surface} parla con il tuo assistente ed è appena stato collegato anche a un altro account agentes.chat. Chi scrive da lì sceglie con quale account parlare.`,
+      ],
+      notYou: "Non sei stato tu? Scollega il tuo. I messaggi da lì smettono subito di arrivare al tuo account.",
+      button: "Scollega il mio",
+      small: "Se sei stato tu, non devi fare nulla. Il tuo collegamento funziona come prima.",
+      why: (surface) => `Ricevi questa email perché ${surface} è collegato al tuo account agentes.chat.`,
+    },
+    code: {
+      preheader: "Scrivilo nella chat per creare il tuo account. Vale per 10 minuti.",
+      body: (surface, display) => [
+        { b: display },
+        ` su ${surface} ha chiesto di creare un account agentes.chat con questo indirizzo. Se sei tu, scrivi questo codice nella chat lì.`,
+      ],
+      onlyYou: "Non sei tu? Non dare questo codice a nessuno. Chi lo scrive ottiene un account con il tuo indirizzo.",
+      small: "Vale per 10 minuti. Se non sei stato tu, ignora questa email. Non viene creato nessun account.",
+      why: (surface) =>
+        `Ricevi questa email perché qualcuno su ${surface} ha scritto questo indirizzo per creare un account agentes.chat.`,
+    },
+    codeAccount: {
+      preheader: "Scrivilo nella chat per collegare il tuo account. Vale per 10 minuti.",
+      body: (surface, display) => [
+        { b: display },
+        ` su ${surface} ha chiesto di parlare con il tuo assistente a nome tuo. Se sei tu, scrivi questo codice nella chat lì. Viene creato il tuo spazio di lavoro e la chat viene collegata a esso.`,
+      ],
+      onlyYou: "Non sei tu? Non dare questo codice a nessuno. Chi lo scrive parla con il tuo assistente a nome tuo.",
+      small: "Vale per 10 minuti. Se non sei stato tu, ignora questa email. Non viene collegato nulla.",
+      why: (surface) =>
+        `Ricevi questa email perché qualcuno su ${surface} ha chiesto di collegare il tuo account agentes.chat.`,
+    },
+    unavailable: {
+      subject: (surface) => `Il tuo assistente non può ancora parlarti su ${surface}`,
+      preheader: "Non è stato collegato nulla. Un admin del tuo spazio di lavoro può cambiarlo.",
+      headline: (surface) => `${surface} non è stato collegato`,
+      body: (surface, display) => [
+        { b: display },
+        ` su ${surface} ha chiesto di parlare con il tuo assistente a nome tuo. Nei tuoi spazi di lavoro l'assistente non è aperto a te, quindi non è stato collegato nulla.`,
+      ],
+      askAdmin:
+        "Per usarlo, chiedi a un admin del tuo spazio di lavoro di lasciare che l'assistente ti parli. Poi chiedi di nuovo dalla chat.",
+      button: "Apri agentes.chat",
+      small: "Se non sei stato tu, ignora questa email.",
+      why: (surface) =>
+        `Ricevi questa email perché qualcuno su ${surface} ha chiesto di collegare il tuo account agentes.chat.`,
+      picture: "Il tuo assistente, non ancora sul tuo telefono",
+    },
   },
   supportReply: {
     subject: "Una risposta alla tua richiesta di aiuto",

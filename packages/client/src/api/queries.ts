@@ -34,7 +34,7 @@ import { newerBlockState, stateChanges, stateForPage } from "../lib/blocks";
 import type { ChatPrefs } from "../lib/chat-look";
 import type { ChoiceAnswer } from "../lib/choices";
 import { newerSetup } from "../lib/computer";
-import { CONSULT_CONVERSATION_POLL_MS, CONSULT_GROUP_POLL_MS, exchangeIds } from "../lib/consult-group";
+import { CONSULT_CONVERSATION_POLL_MS, CONSULT_GROUP_POLL_MS } from "../lib/consult-group";
 import { forPeople } from "../lib/consultations";
 import {
   PHONE_LOOK_MS,
@@ -74,6 +74,7 @@ import { recentConversations } from "../lib/recent";
 import { replyOf } from "../lib/reply";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
 import { type LodiPrefs, type LodiPrefsPatch, legacyPatch } from "../lib/right-hand-prefs";
+import type { RoutineRunRef } from "../lib/routine-run-line";
 import { usagePauseRefetchMs } from "../lib/routine-view";
 import { zoneOf } from "../lib/routines";
 import { withRead } from "../lib/seen";
@@ -593,6 +594,16 @@ function onQueryEvent(cache: QueryCache, hash: string, types: readonly QueryEven
   };
 }
 export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
+
+/** Who I am to the support chat (`AuthConfig.supportChat`), read once per session: it only changes with who I am. */
+export function useSupportChatIdentity() {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.supportChatIdentity,
+    queryFn: () => api.account.supportChatIdentity(),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
 
 /** When this app started: a `me` from before it is the device's snapshot (`snapshot.ts`), not the server's answer. */
 const STARTED_AT = Date.now();
@@ -1798,12 +1809,18 @@ export function useWidenAudience(orgId: string, agentId: string) {
 }
 
 /** `silent`: the caller shows a failure itself (a refused key, in its dialog with the way to fix it). */
-export function useAddCredential(orgId: string, silent = false) {
+export function useAddCredential(
+  orgId: string,
+  silent = false,
+  /** Where the key is saved instead of the app's own routes (a page opened from the outside chat). */
+  agents?: Pick<ApiClient["agents"], "addCredential">,
+) {
   const api = useApi();
   const qc = useQueryClient();
+  const calls = agents ?? api.agents;
   return useMutation({
     meta: { silent },
-    mutationFn: (input: Parameters<ApiClient["agents"]["addCredential"]>[1]) => api.agents.addCredential(orgId, input),
+    mutationFn: (input: Parameters<ApiClient["agents"]["addCredential"]>[1]) => calls.addCredential(orgId, input),
     onSuccess: () => {
       // An OpenRouter key brings its models into the pickers.
       void qc.invalidateQueries({ queryKey: keys.models });
@@ -1813,11 +1830,15 @@ export function useAddCredential(orgId: string, silent = false) {
 }
 
 /** What an endpoint lists before it is saved (ADR 0146). */
-export function useEndpointModels(orgId: string) {
+export function useEndpointModels(
+  orgId: string,
+  /** Where the endpoint is read instead of the app's own routes (a page opened from the outside chat). */
+  agents?: Pick<ApiClient["agents"], "endpointModels">,
+) {
   const api = useApi();
+  const calls = agents ?? api.agents;
   return useMutation({
-    mutationFn: (input: Parameters<ApiClient["agents"]["endpointModels"]>[1]) =>
-      api.agents.endpointModels(orgId, input),
+    mutationFn: (input: Parameters<ApiClient["agents"]["endpointModels"]>[1]) => calls.endpointModels(orgId, input),
   });
 }
 
@@ -5083,11 +5104,12 @@ const consultationQuery = (
   orgId: string,
   channelId: string,
   consultationId: string | null,
+  whole = false,
 ) => ({
-  queryKey: keys.consultation(orgId, channelId, consultationId ?? ""),
+  queryKey: [...keys.consultation(orgId, channelId, consultationId ?? ""), ...(whole ? ["whole"] : [])],
   // The relay line the server opens a mention to an agent outside the conversation with is the agent's, not people's.
   queryFn: async () => {
-    const talk = await api.agents.consultation(orgId, channelId, consultationId ?? "");
+    const talk = await api.agents.consultation(orgId, channelId, consultationId ?? "", whole);
     return talk && { ...talk, ...forPeople(talk) };
   },
   enabled: consultationId !== null,
@@ -5100,36 +5122,25 @@ export const useConsultationConversation = (orgId: string, channelId: string, co
   return useQuery(consultationQuery(api, orgId, channelId, consultationId));
 };
 
-/** Stable, so `useQueries` keeps the same list while no conversation changed. */
-const messagesOfTalks = (results: { data?: { messages: Message[] } | null }[]) =>
-  results.flatMap((r) => r.data?.messages ?? []);
-
 /**
- * What a pair row opens: the question's own conversation (`useConsultationConversation`) with the rest of its
- * exchange (`exchangeIds`: the other questions and hand-offs between the same two agents its row stands for), one
- * conversation, oldest first.
+ * What a talk row opens: its own exchange (`useConsultationConversation`), and, once asked for (`whole`), the two
+ * agents' other questions from this conversation around it. `own`: the ids of the exchange's messages among them.
  */
-export const useExchangeConversation = (orgId: string, channelId: string, consultationId: string | null) => {
+export const useExchangeConversation = (
+  orgId: string,
+  channelId: string,
+  consultationId: string | null,
+  whole = false,
+) => {
   const api = useApi();
-  const own = useConsultationConversation(orgId, channelId, consultationId);
-  const list = useConsultations(orgId, channelId, consultationId !== null);
-  const others = useMemo(
-    () => (consultationId ? exchangeIds(list.data ?? [], consultationId).filter((id) => id !== consultationId) : []),
-    [list.data, consultationId],
-  );
-  const rest = useQueries({
-    queries: others.map((id) => consultationQuery(api, orgId, channelId, id)),
-    combine: messagesOfTalks,
+  const exchange = useConsultationConversation(orgId, channelId, consultationId);
+  const all = useQuery({
+    ...consultationQuery(api, orgId, channelId, consultationId, true),
+    enabled: whole && consultationId !== null,
   });
-  const data = useMemo(() => {
-    if (!own.data || rest.length === 0) return own.data;
-    const byId = new Map([...own.data.messages, ...rest].map((m) => [m.id, m]));
-    return {
-      ...own.data,
-      messages: [...byId.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
-    };
-  }, [own.data, rest]);
-  return { ...own, data };
+  const own = useMemo(() => new Set(exchange.data?.messages.map((m) => m.id)), [exchange.data]);
+  const messages = (whole && all.data?.messages) || exchange.data?.messages;
+  return { ...exchange, messages, own, all };
 };
 
 export const useRoster = (orgId: string, channelId: string, enabled = true) => {
@@ -6803,6 +6814,21 @@ export const useRoutineRuns = (orgId: string, id: string | null) => {
   });
 };
 
+/**
+ * A run an agent started from a conversation (`meta.routineRuns`), for its card under that reply, with its routine (its
+ * name, whether I may stop it). Live as the routines' list is (`routine.runs` reloads it): that list carries each
+ * routine's last runs, and only an older run reads the routine's whole history. Null while either is out of this
+ * person's reach (a routine they don't see).
+ */
+export const useRoutineRun = (orgId: string, ref: RoutineRunRef) => {
+  const routines = useRoutines(orgId);
+  const routine = routines.data?.find((r) => r.id === ref.routineId) ?? null;
+  const recent = routine?.recentRuns.find((r) => r.id === ref.runId) ?? null;
+  const history = useRoutineRuns(orgId, routine && !recent ? ref.routineId : null);
+  const run = recent ?? history.data?.find((r) => r.id === ref.runId) ?? null;
+  return { routine, run };
+};
+
 /** The calls one webhook routine run carried, as kept: read when its line on the Runs tab is opened. */
 export const useRoutineRunCalls = (orgId: string, id: string, runId: string | null) => {
   const api = useApi();
@@ -7534,13 +7560,20 @@ export function useMoveAccountInOrder(orgId: string) {
  * ADR 0041 §2: a sign-in on the computer, asked every 2 s until it ends (done, failed or expired), through failed
  * reads too (`loginRead` says how long they may last).
  */
-export const useAccountLogin = (orgId: string, machineId: string, loginId: string | null) => {
+export const useAccountLogin = (
+  orgId: string,
+  machineId: string,
+  loginId: string | null,
+  /** Where the sign-in is read instead of the app's own routes (a page opened from the outside chat). */
+  machines?: Pick<ApiClient["machines"], "accountLogin">,
+) => {
   const api = useApi();
+  const calls = machines ?? api.machines;
   return useQuery({
     queryKey: keys.accountLogin(orgId, machineId, loginId ?? ""),
     queryFn: async ({ client, queryKey }) => {
       try {
-        return await api.machines.accountLogin(orgId, machineId, loginId ?? "");
+        return await calls.accountLogin(orgId, machineId, loginId ?? "");
       } catch (error) {
         if (!loginReadPasses(error)) throw error;
         // The read before this one failed too: the run goes on from its first.

@@ -92,6 +92,7 @@ import { announceTaskConversation, startWaitingTasks, TASK_AFTER_JOB } from "./i
 import type { JevKey, JevKeySource } from "./jev-key";
 import { DEEP_MENTION_THRESHOLD, DEEP_WAKE_HOP, MENTION_WAKE_THRESHOLD, mentionNeedsNothing } from "./judge";
 import { platformCapReached, platformCapRouter } from "./limits";
+import { messageSites } from "./link-preview-scope";
 import type { LiveDocs } from "./live/docs";
 import { liveImageJobHandlers } from "./live/images";
 import { liveJobHandlers } from "./live/jobs";
@@ -149,15 +150,23 @@ import { type AgentRun, NO_AI } from "./runs";
 import type { SandboxDeps } from "./sandbox";
 import { indexSource, reindexOrg } from "./search";
 import { activateDeliveredSecret, discardClosedSecret } from "./secrets";
+import type { SiteIcons } from "./site-icons";
 import { describeSkill, SKILL_DESCRIBE_JOB } from "./skill-library";
 import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
-import { FIRST_DELIVERY_JOB, TEAM_HELLO_JOB } from "./standing";
+import { FIRST_DELIVERY_JOB, SURFACE_PLAN_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
 import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
 import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { forgetReplyWords } from "./support-requests";
-import { fallBack, queueSurfaceDelivery, SURFACE_FALLBACK_JOB } from "./surfaces/deliveries";
+import {
+  fallBack,
+  queueSurfaceDelivery,
+  SURFACE_ANSWER_JOB,
+  SURFACE_FALLBACK_JOB,
+  surfaceAnswerKept,
+  surfacePlanStarted,
+} from "./surfaces/deliveries";
 import { sayTeamHello } from "./team-templates";
 import {
   postTeamWeek,
@@ -170,6 +179,7 @@ import { createWeekLeadWriter } from "./team-week-lead";
 import { isAgentesCloud } from "./telemetry";
 import { assessThread } from "./thread-assess";
 import { runVaultSync, VAULT_SYNC_JOB, type VaultDeps } from "./vault";
+import { videoJobHandlers } from "./videos";
 import { transcribeVoiceClip, VOICE_JOB, type VoiceDeps } from "./voice";
 import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
@@ -243,6 +253,8 @@ export interface JobDeps extends RunExecutorDeps {
   githubApp?: GitHubAppAccess;
   /** People's mailboxes: job `org.delete` has Composio forget a workspace's mailboxes before its rows go. */
   mail?: MailAdapters | null;
+  /** Websites' icons (ADR 0278 §9): the sites a new message names; absent: none are fetched. */
+  siteIcons?: SiteIcons;
   /** What a deleted workspace leaves in the server's log (job `org.delete`). */
   log?: {
     info(message: string, data?: Record<string, unknown>): void;
@@ -1172,6 +1184,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [FIRST_DELIVERY_JOB]: async (job) => {
       await fireFirstDeliveries(deps, orgOf(job));
     },
+    // A billing hold lifted: the outside chat hears it and its kept messages are answered (ADR 0187 §11).
+    [SURFACE_PLAN_JOB]: async (job) => {
+      await surfacePlanStarted({ ...deps, router: messageRouter(deps) }, orgOf(job), job.payload.first === true);
+    },
+    // A connect page of the outside chat connected an AI: the message its no-AI card kept is answered there.
+    [SURFACE_ANSWER_JOB]: async (job) => {
+      const { linkId, userId, cardId } = job.payload as { linkId: string; userId: string; cardId: string };
+      await surfaceAnswerKept({ ...deps, router: messageRouter(deps) }, orgOf(job), { linkId, userId, cardId });
+    },
     [FEEDBACK_JOB]: async (job) => {
       if (isFeedbackRelay((job.payload.feedback as Feedback | undefined)?.to)) {
         await relayQueuedFeedback(deps.feedbackFetch ?? fetch, job.payload, deps.feedbackBlobs);
@@ -1342,6 +1363,14 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     ...liveJobHandlers({ artifacts: deps.artifacts, pubsub: deps.pubsub, log: deps.log }),
     // Pictures asked for on a canvas (ADR 0197): made through the gateway, placed where their placeholders wait.
     ...liveImageJobHandlers({ artifacts: deps.artifacts, live: deps.live, gateway: deps.gateway, log: deps.log }),
+    // Clips agents asked for (ADR 0293): their provider asked after them until they are posted or failed.
+    ...videoJobHandlers({
+      db: deps.db,
+      artifacts: deps.artifacts,
+      gateway: deps.gateway,
+      pubsub: deps.pubsub,
+      log: deps.log,
+    }),
     // A person's monthly AI limit neared or reached (ADR 0141): the person hears 80%, who decides hears 100%.
     [PERSON_LIMIT_JOB]: async (job) => {
       await notifyPersonLimit({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), {
@@ -1361,6 +1390,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await announceTaskConversation({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), messageId);
       // A comment on a picture, a video or a PDF (ADR 0208): its card where it was posted counts it.
       await announceFileConversation({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), messageId);
+      if (deps.siteIcons) await deps.siteIcons.name(await messageSites(deps.db, orgOf(job), messageId));
     },
     [SURFACE_FALLBACK_JOB]: (job) => fallBack({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.deliveryId)),
     // A request for help in an agent's browser nobody answered within the hour: the people asked hear it again, once.

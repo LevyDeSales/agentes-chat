@@ -757,6 +757,68 @@ export const en = {
       why: (surface: string) =>
         `You got this email because someone on ${surface} asked to link your agentes.chat account.`,
     },
+    /**
+     * The account's sender was linked to another account too (`confirmLink`). It never says which account. `url`: the
+     * undo page that ends this account's own link.
+     */
+    shared: {
+      subject: (surface: string) => `Another account was linked to your ${surface}`,
+      preheader: "Your own link works as before. If that wasn't you, unlink yours.",
+      headline: (surface: string) => `Another account on your ${surface}`,
+      body: (surface: string, display: string): Text => [
+        { b: display },
+        ` on ${surface} talks to your assistant, and was just linked to another agentes.chat account too. Whoever writes from there chooses which account they talk to.`,
+      ],
+      notYou: "Wasn't you? Unlink yours. Messages from there stop reaching your account at once.",
+      button: "Unlink mine",
+      small: "If it was you, there's nothing to do. Your link works as before.",
+      why: (surface: string) => `You got this email because ${surface} is linked to your agentes.chat account.`,
+    },
+    /**
+     * The code that proves a new address typed on the surface (`confirmSignUp`), under the headline and the subject of
+     * `joinCode`.
+     */
+    code: {
+      preheader: "Type it in the chat to create your account. It works for 10 minutes.",
+      body: (surface: string, display: string): Text => [
+        { b: display },
+        ` on ${surface} asked to create an agentes.chat account with this address. If that's you, type this code in the chat there.`,
+      ],
+      onlyYou: "Not you? Give this code to nobody. Whoever types it gets an account with your address.",
+      small: "It works for 10 minutes. If it wasn't you, ignore this email. No account is created.",
+      why: (surface: string) =>
+        `You got this email because someone on ${surface} typed this address to create an agentes.chat account.`,
+    },
+    /** The same code to an account with no workspace yet: typing it makes the person's workspace and links it. */
+    codeAccount: {
+      preheader: "Type it in the chat to link your account. It works for 10 minutes.",
+      body: (surface: string, display: string): Text => [
+        { b: display },
+        ` on ${surface} asked to talk to your assistant as you. If that's you, type this code in the chat there. Your own workspace is made and the chat is linked to it.`,
+      ],
+      onlyYou: "Not you? Give this code to nobody. Whoever types it talks to your assistant as you.",
+      small: "It works for 10 minutes. If it wasn't you, ignore this email. Nothing is linked.",
+      why: (surface: string) =>
+        `You got this email because someone on ${surface} asked to link your agentes.chat account.`,
+    },
+    /** A sender asked to link an account whose workspaces' assistants may not talk to it (`requestLink`). */
+    unavailable: {
+      subject: (surface: string) => `Your assistant can't talk to you on ${surface} yet`,
+      preheader: "Nothing was linked. An admin of your workspace can change it.",
+      headline: (surface: string) => `${surface} wasn't linked`,
+      body: (surface: string, display: string): Text => [
+        { b: display },
+        ` on ${surface} asked to talk to your assistant as you. In your workspaces, the assistant isn't open to you, so nothing was linked.`,
+      ],
+      askAdmin:
+        "To use it, ask an admin of your workspace to let the assistant talk to you. Then ask again from the chat.",
+      button: "Open agentes.chat",
+      small: "If it wasn't you, ignore this email.",
+      why: (surface: string) =>
+        `You got this email because someone on ${surface} asked to link your agentes.chat account.`,
+      /** The picture's alt text: the assistant beside the phone, switched off. */
+      picture: "Your assistant, not on your phone yet",
+    },
   },
   /** The answer of whoever runs the server to a member's request for help (ADR 0056). */
   supportReply: {

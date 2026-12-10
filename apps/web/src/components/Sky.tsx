@@ -8,6 +8,7 @@ import {
   cloudAt,
   cx,
   formingField,
+  gradientOf,
   HEADER_AREA,
   headerField,
   Icon,
@@ -224,6 +225,19 @@ export function facePool(
     return [(f.left + f.width / 2 - box.left) / box.width, (f.top + f.height / 4 - box.top) / box.height];
   };
 }
+
+/**
+ * What a face standing in its own color's light stands on, for the ink beside its body (`Avatar`'s `ground`): that
+ * light end of its color, in either theme, dark only on a deep custom color.
+ */
+export const agentLightGround = (color: AgentColor) => (isDarkSurface(gradientOf(color)[0]) ? "dark" : "light");
+
+/**
+ * What the face inside a cover (`agentCoverOptions`) stands on: the pool of light behind it, near white in the light
+ * theme and its color's light end in the dark one (`agentLightGround`). On a deep custom color that end is as dark as
+ * the dark page (undefined: the page's own).
+ */
+export const agentCoverGround = (color: AgentColor) => (agentLightGround(color) === "light" ? "light" : undefined);
 
 /**
  * The agent page's cover sky (AgentCover), as options: only the light tones of its color, fading into the page at the
@@ -576,12 +590,13 @@ export function WorkspaceSky({ part, rail = false }: { part: "bar" | "side"; rai
       const total = bar + side || 1;
       return headerField(u, (part === "bar" ? v * bar : bar + v * side) / total, tt);
     },
-    after: ({ buf, w, h }) => {
+    after: ({ buf, w, h, still }) => {
       const { bar, side } = workspaceSkyLayout;
       const offset = part === "bar" ? 0 : Math.round(bar / WORKSPACE_SKY_PX);
       const rows = Math.round((bar + side) / WORKSPACE_SKY_PX) || h;
-      // The clock, not this sky's own time: the other part draws the same clouds and stars.
-      const now = performance.now() / 1000;
+      // The clock, not this sky's own time: the other part draws the same clouds and stars. Still, one fixed moment, so
+      // a redraw (a resize, a theme) shows the same sky.
+      const now = still ? 0 : performance.now() / 1000;
       const draw = hour === "day" ? cloudAt : starAt;
       for (let y = 0; y < h; y++)
         for (let x = 0; x < w; x++) {

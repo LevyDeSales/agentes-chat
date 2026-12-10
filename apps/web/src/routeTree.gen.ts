@@ -26,6 +26,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as VRouteImport } from './routes/v'
 import { Route as DesktopBackRouteImport } from './routes/desktop.back'
 import { Route as DesktopConnectorRouteImport } from './routes/desktop.connector'
 import { Route as DesktopHandoverRouteImport } from './routes/desktop.handover'
@@ -34,6 +35,7 @@ import { Route as DesktopSignedInRouteImport } from './routes/desktop.signed-in'
 import { Route as DevGalleryRouteImport } from './routes/dev.gallery'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as OrgOrgIdRouteImport } from './routes/org.$orgId'
+import { Route as VKindRouteImport } from './routes/v_.$kind'
 import { Route as WelcomeOrgIdRouteImport } from './routes/welcome.$orgId'
 import { Route as OrgOrgIdIndexRouteImport } from './routes/org.$orgId.index'
 import { Route as OrgOrgIdApprovalsRouteImport } from './routes/org.$orgId.approvals'
@@ -164,6 +166,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VRoute = VRouteImport.update({
+  id: '/v',
+  path: '/v',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesktopBackRoute = DesktopBackRouteImport.update({
   id: '/desktop/back',
   path: '/desktop/back',
@@ -202,6 +209,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
 const OrgOrgIdRoute = OrgOrgIdRouteImport.update({
   id: '/org/$orgId',
   path: '/org/$orgId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VKindRoute = VKindRouteImport.update({
+  id: '/v_/$kind',
+  path: '/v/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WelcomeOrgIdRoute = WelcomeOrgIdRouteImport.update({
@@ -452,6 +464,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
+  '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -460,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/org/$orgId': typeof OrgOrgIdRouteWithChildren
+  '/v/$kind': typeof VKindRoute
   '/welcome/$orgId': typeof WelcomeOrgIdRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
   '/org/$orgId/calendar': typeof OrgOrgIdCalendarRoute
@@ -523,6 +537,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
+  '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -530,6 +545,7 @@ export interface FileRoutesByTo {
   '/desktop/signed-in': typeof DesktopSignedInRoute
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/v/$kind': typeof VKindRoute
   '/welcome/$orgId': typeof WelcomeOrgIdRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
   '/org/$orgId/calendar': typeof OrgOrgIdCalendarRoute
@@ -594,6 +610,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
+  '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
   '/desktop/connector': typeof DesktopConnectorRoute
   '/desktop/handover': typeof DesktopHandoverRoute
@@ -602,6 +619,7 @@ export interface FileRoutesById {
   '/dev/gallery': typeof DevGalleryRoute
   '/invite/$token': typeof InviteTokenRoute
   '/org/$orgId': typeof OrgOrgIdRouteWithChildren
+  '/v_/$kind': typeof VKindRoute
   '/welcome/$orgId': typeof WelcomeOrgIdRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
   '/org/$orgId/calendar': typeof OrgOrgIdCalendarRoute
@@ -667,6 +685,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/termos'
     | '/terms'
+    | '/v'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -675,6 +694,7 @@ export interface FileRouteTypes {
     | '/dev/gallery'
     | '/invite/$token'
     | '/org/$orgId'
+    | '/v/$kind'
     | '/welcome/$orgId'
     | '/org/$orgId/approvals'
     | '/org/$orgId/calendar'
@@ -738,6 +758,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/termos'
     | '/terms'
+    | '/v'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -745,6 +766,7 @@ export interface FileRouteTypes {
     | '/desktop/signed-in'
     | '/dev/gallery'
     | '/invite/$token'
+    | '/v/$kind'
     | '/welcome/$orgId'
     | '/org/$orgId/approvals'
     | '/org/$orgId/calendar'
@@ -808,6 +830,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/termos'
     | '/terms'
+    | '/v'
     | '/desktop/back'
     | '/desktop/connector'
     | '/desktop/handover'
@@ -816,6 +839,7 @@ export interface FileRouteTypes {
     | '/dev/gallery'
     | '/invite/$token'
     | '/org/$orgId'
+    | '/v_/$kind'
     | '/welcome/$orgId'
     | '/org/$orgId/approvals'
     | '/org/$orgId/calendar'
@@ -880,6 +904,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   TermosRoute: typeof TermosRoute
   TermsRoute: typeof TermsRoute
+  VRoute: typeof VRoute
   DesktopBackRoute: typeof DesktopBackRoute
   DesktopConnectorRoute: typeof DesktopConnectorRoute
   DesktopHandoverRoute: typeof DesktopHandoverRoute
@@ -888,6 +913,7 @@ export interface RootRouteChildren {
   DevGalleryRoute: typeof DevGalleryRoute
   InviteTokenRoute: typeof InviteTokenRoute
   OrgOrgIdRoute: typeof OrgOrgIdRouteWithChildren
+  VKindRoute: typeof VKindRoute
   WelcomeOrgIdRoute: typeof WelcomeOrgIdRoute
 }
 
@@ -1012,6 +1038,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v': {
+      id: '/v'
+      path: '/v'
+      fullPath: '/v'
+      preLoaderRoute: typeof VRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/desktop/back': {
       id: '/desktop/back'
       path: '/desktop/back'
@@ -1066,6 +1099,13 @@ declare module '@tanstack/react-router' {
       path: '/org/$orgId'
       fullPath: '/org/$orgId'
       preLoaderRoute: typeof OrgOrgIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v_/$kind': {
+      id: '/v_/$kind'
+      path: '/v/$kind'
+      fullPath: '/v/$kind'
+      preLoaderRoute: typeof VKindRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/welcome/$orgId': {
@@ -1497,6 +1537,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   TermosRoute: TermosRoute,
   TermsRoute: TermsRoute,
+  VRoute: VRoute,
   DesktopBackRoute: DesktopBackRoute,
   DesktopConnectorRoute: DesktopConnectorRoute,
   DesktopHandoverRoute: DesktopHandoverRoute,
@@ -1505,6 +1546,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevGalleryRoute: DevGalleryRoute,
   InviteTokenRoute: InviteTokenRoute,
   OrgOrgIdRoute: OrgOrgIdRouteWithChildren,
+  VKindRoute: VKindRoute,
   WelcomeOrgIdRoute: WelcomeOrgIdRoute,
 }
 export const routeTree = rootRouteImport

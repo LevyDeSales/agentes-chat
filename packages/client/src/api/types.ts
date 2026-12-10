@@ -302,6 +302,11 @@ export interface AuthConfig {
   /** The same for the phone app; null or absent (a server from before it): nowhere. */
   mobileErrorReports?: ErrorReportsConfig | null;
   /**
+   * A Chatwoot-compatible support chat (`lib/support-chat.ts`): the apps offer Chat with us, signed in through
+   * `account.supportChatIdentity`. Null or absent: none.
+   */
+  supportChat?: { url: string; websiteToken: string } | null;
+  /**
    * The server collects product analytics (ADR 0274): the app runs its tracker (`@agenteschat/analytics`, through
    * `account.track`) with these cookie names and domain, and shows the person's switch (`User.productAnalytics`). Null
    * or absent: nothing goes, and the app shows neither. Not `productAnalytics`, the name apps from before `asks` read:
@@ -322,6 +327,15 @@ export interface AuthConfig {
    * is by email alone. Null or absent on any other address.
    */
   host?: HostLook | null;
+}
+
+/** Who I am to the support chat: my id, signed by the server for the chat to trust it. */
+export interface SupportChatIdentity {
+  identifier: string;
+  identifierHash: string;
+  name: string;
+  /** Absent until the address is confirmed: the chat would merge someone else's earlier contact with that email. */
+  email?: string;
 }
 
 /**
@@ -443,6 +457,11 @@ export interface SurfaceLink {
    * digits the chat there shows, in one try. Absent on a server from before it.
    */
   asked?: boolean;
+  /**
+   * The same sender is linked to another account too, never said which: confirming adds mine beside it, and unlinking
+   * ends only mine. Absent on a server from before it.
+   */
+  shared?: boolean;
   /** The unread nudge on the surface (ADR 0234), the person's own. */
   nudge: SurfaceNudge;
 }
@@ -2158,6 +2177,8 @@ export interface RunConsultation {
 export interface ConsultationConversation {
   consultation: RunConsultation;
   messages: Message[];
+  /** How many other questions the two agents have from this conversation. Older servers send none. */
+  others?: number;
 }
 
 export interface ActiveRun {
@@ -2656,6 +2677,8 @@ export interface Approval {
   decidedByUserId: string | null;
   /** Decided by someone covering this person (ADR 0139): "Aprovado por Bruno, cobrindo Ana". */
   decidedForUserId?: string | null;
+  /** Decided through an AI app (`/mcp`): its name, shown after the outcome ("Approved by you through Claude Code"). */
+  decidedViaApp?: string | null;
   decidedAt: string | null;
   /** Canceled because the agent asked for the same action again in a later turn: that newer request. */
   supersededById?: string | null;
@@ -2972,7 +2995,10 @@ export interface Memory {
   origin?: {
     by: "person" | "app" | "agent" | "lesson" | "recorded";
     name: string | null;
+    /** The channel's name, without `#`; null when none is known, and for a code session (`session` names it). */
     channel: string | null;
+    /** The code session it came from, by its title; `channel` is then null. Absent: an older server. */
+    session?: string | null;
     at: string;
   };
   uses: number;
@@ -3020,6 +3046,10 @@ export interface ProposalAccessLine {
   id: string;
   label: string;
   on: boolean;
+  /** A connection turned on at a level ("read" reads only, "write" reads and writes); none on older proposals. */
+  level?: "read" | "write";
+  /** A connection's tools turned on or off one by one. */
+  tools?: { name: string; on: boolean }[];
 }
 
 /** A setting the right hand's card changes on an agent (ADR 0137). */
@@ -3038,6 +3068,11 @@ export type ProposalSettingField =
   | "look"
   | "group"
   | "reports_to"
+  | "handle"
+  | "owner_role"
+  | "editors"
+  | "media_replies"
+  | "learns_skills"
   | "archive"
   | "delete";
 
@@ -3607,7 +3642,7 @@ export interface UsageReport {
   defaultAgentBudgetUsd: number;
   totalUsd: number;
   byKind: {
-    kind: "agent" | "router" | "embedding" | "summary" | "image";
+    kind: "agent" | "router" | "embedding" | "summary" | "image" | "video";
     calls: number;
     partialCalls: number;
     inputTokens: number;
@@ -3649,7 +3684,7 @@ export interface BudgetEvent {
 
 // ── Custom MCP servers (apps/server/src/routes/app/connectors-custom.ts) ─────
 
-/** How a tool of a custom server may be used. `null` = not classified yet (hidden from agents). */
+/** How a tool of a custom server may be used. A tool comes in with one (ADR 0016 addendum of 2026-12-09). */
 export type ToolAccess = "read" | "write" | "approval";
 /** An admin's decision on a tool: how it may be used, or `off` (never offered, not asked again). */
 export type ToolDecision = ToolAccess | "off";
@@ -3671,7 +3706,7 @@ export interface CustomTool {
   suggestionReason?: string | null;
   /** Deletes, sends, pays…: only "Pede aprovação" or "Desligada". */
   sensitive?: boolean;
-  /** The name couldn't decide it and no one confirmed the suggestion yet ("Precisam da sua decisão"). */
+  /** Its level was a guess (it came in asking for approval) and no one set it yet: the apps mark it "Nova". */
   pending?: boolean;
   off?: boolean;
   /** The readable name's parts (English words; the web says them in the person's language). */
@@ -3714,7 +3749,7 @@ export interface CustomServer {
   instructions?: { text: string; cut: boolean; maxChars: number } | null;
   /** Agents granted its tools get `instructions` after their own. Older servers leave it out (on). */
   useInstructions?: boolean;
-  /** Last time an admin saved the classification; null = never (nothing exposed). */
+  /** Last time someone saved the tools' levels; null = never (the tools still work as they came in). */
   reviewedAt: string | null;
   createdAt: string;
   /**
@@ -3955,9 +3990,9 @@ export interface LinkPreview {
   description: string | null;
   /** `og:site_name`, or the oEmbed provider's name. */
   siteName: string | null;
-  /** https only, absolute: loaded from its site, as `SiteIcon` loads a favicon. */
+  /** https only, absolute: loaded from its site (ADR 0278 §7). */
   image: string | null;
-  /** The page's declared icon, https only, absolute; null: none declared (`/favicon.ico` may still be there). */
+  /** The page's declared icon, https only, absolute; null: none declared. The apps show `SiteIcon` (§9), never this. */
   icon: string | null;
 }
 
@@ -4032,10 +4067,43 @@ export const WORKSPACE_ACTION_IDS = [
   "set_approvals_level",
   "set_agent_approvals_level",
   "approve_always",
+  "approve_always_off",
   "invite_people",
   "remove_ai_key",
   "track_kpi",
   "stop_kpi",
+  "department",
+  "duplicate_channel",
+  "my_channel",
+  "follow_thread",
+  "routine_run",
+  "routine_webhook",
+  "update_connection",
+  "disconnect",
+  "set_connector_tools",
+  "mailbox",
+  "browser_profile",
+  "database",
+  "integration_app",
+  "remove_oauth_client",
+  "ai_key",
+  "plan_settings",
+  "approval",
+  "my_cover",
+  "right_hand_approvals",
+  "invite_link",
+  "suggest_person",
+  "workspace_accent",
+  "usage_limits",
+  "sandbox_settings",
+  "computer",
+  "set_my_profile",
+  "wiki_page",
+  "drive_file",
+  "skill_admin",
+  "dashboard",
+  "delete_issue",
+  "calendar_event",
 ] as const;
 
 /** What the change was made to (link it: issue → Issues, wiki_page → Wiki, routine → Rotinas…). */
@@ -4766,6 +4834,29 @@ export interface ArtifactRef {
   name?: string;
   contentType?: string;
   size?: number;
+  /** A phone's recording or screenshot an agent took (ADR 0215 §18): in a code session it opens as a session tab. */
+  capture?: ArtifactCapture;
+}
+
+/** A phone's capture (`ArtifactRef.capture`): a recording, `seconds` long, or a screenshot, and of which phone. */
+export interface ArtifactCapture {
+  kind: "video" | "screenshot";
+  phoneId: string;
+  /** The phone's name when it was taken. */
+  device: string;
+  seconds?: number;
+}
+
+/** A file's capture, when it is a phone's recording or screenshot with every part it needs; null otherwise. */
+export function captureOf(ref: ArtifactRef): ArtifactCapture | null {
+  const c: unknown = ref.capture;
+  if (!c || typeof c !== "object") return null;
+  const { kind, phoneId, device, seconds } = c as Record<string, unknown>;
+  if (kind !== "video" && kind !== "screenshot") return null;
+  if (typeof phoneId !== "string" || !phoneId || typeof device !== "string") return null;
+  const capture: ArtifactCapture = { kind, phoneId, device };
+  if (typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0) capture.seconds = seconds;
+  return capture;
 }
 
 /**
@@ -7404,6 +7495,8 @@ export interface AgentBrain {
    * everyone, and the viewer may give it any of them. Absent on older servers.
    */
   canUseOthersPlans?: boolean;
+  /** It may go on past the plan's windows into what the plan's owner pays; false: a lent plan. Absent: an older server. */
+  extraUsage?: boolean;
   /** "Conta deste computador" can think for it: whoever connected the computer owns the agent. */
   ownSignIn: boolean;
   /** "Conta deste computador"'s plan usage, by brain (absent: not known). */
@@ -7477,6 +7570,11 @@ export interface MachineAccount {
   /** Who it thinks for (ADR 0059 §3): everyone in the workspace, or only its owner (absent: an older server). */
   serves?: PlanServes;
   /**
+   * A ChatGPT plan's agents go on into its credits once its windows are full, which OpenAI's Automatic Reload may
+   * charge to its owner's card. Off by default, only its owner turns it on (absent: an older server).
+   */
+  creditsOn?: boolean;
+  /**
    * In an agent's "Quem pensa" (`GET …/brain`): it may think for that agent, its owner being in "Usar em agentes"
    * (absent: an older server, which says it with `serves`).
    */
@@ -7531,6 +7629,17 @@ export interface AccountAudience {
   userIds: string[];
   /** With `roles`. */
   roleIds: string[];
+}
+
+/** Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). */
+export type AccountReleaseTo = { kind: "account"; accountId: string; name: string } | { kind: "own" } | { kind: "api" };
+
+/** One agent of an account's "Agentes" taken off it: `moved` (in a preview, would be) and where, or why it stays. */
+export interface AccountReleaseResult {
+  agentId: string;
+  status: "moved" | "skipped";
+  reason?: "not_allowed" | "not_on_account";
+  to?: AccountReleaseTo;
 }
 
 /**
@@ -7651,6 +7760,10 @@ export interface PlanUsage {
   limited?: boolean;
   source: "turn" | "probe";
   at: string;
+  /** A ChatGPT plan's credits, spent once its windows are full; `balance` only for the account's owner. */
+  credits?: { left: boolean; unlimited?: true; balance?: number; ended?: true };
+  /** Its sign-in's owner turned on going on into the credits; absent: they are never spent. */
+  creditsOn?: true;
   /**
    * Models at a limit of their own, by model id: until `until` (absent: unknown), `region` the model needs, or `off`
    * the plan refused it for the key. The usage views list them, one line each, as the quota per model.
@@ -9385,7 +9498,7 @@ export interface AgentHolds {
   canStop: boolean;
 }
 
-/** `GET …/desktop/picture`: a recent picture of the agent's screen, or why there is none. */
+/** `GET …/desktop/picture`: a recent picture of the agent's screen or browser, or why there is none. */
 export interface DesktopPictureView {
   picture: {
     /** A JPEG, base64. */
@@ -9393,6 +9506,8 @@ export interface DesktopPictureView {
     width: number;
     height: number;
     capturedAt: string;
+    /** The last one kept of its browser, not its screen now. */
+    kept?: true;
   } | null;
   /** `stopped`: its screen isn't running. `hidden`: someone else is in control. */
   reason: "stopped" | "hidden" | "unavailable" | null;

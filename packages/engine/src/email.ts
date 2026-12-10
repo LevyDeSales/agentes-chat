@@ -245,6 +245,31 @@ export type EmailTemplate =
    * the app's settings on the confirm step, where the signed-in person types the digits the chat shows.
    */
   | ({ kind: "surface_request"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
+  /**
+   * The account's sender on the surface was linked to another account too (`confirmLink`), which the email never
+   * names: `display` is how the surface shows the sender, `url` the undo page that ends this account's own link.
+   */
+  | ({ kind: "surface_shared"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
+  /**
+   * A code to type on the surface (ADR 0187 §11), to an address with no account that a sender there typed: whoever
+   * types it gets an account with it. No button: the chat is already open. `url`: the server, for the pictures. Its
+   * outbox row goes like `join_code`'s.
+   */
+  | {
+      kind: "surface_code";
+      locale: EmailLocale;
+      surface: string;
+      display: string;
+      code: string;
+      url: string;
+      /** To an account with no workspace: typing it links that account, in a personal workspace it makes. */
+      account?: true;
+    }
+  /**
+   * A sender on the surface asked to link an account whose workspaces' assistants may not talk to it (`requestLink`):
+   * nothing was linked, and an admin can change it. `url`: the app.
+   */
+  | ({ kind: "surface_unavailable"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /**
@@ -1062,6 +1087,50 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         ],
         c.why(t.surface),
         { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
+      );
+    }
+    case "surface_shared": {
+      const c = w.surface.shared;
+      return doc(
+        c.subject(t.surface),
+        c.preheader,
+        c.headline(t.surface),
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { note: c.notYou },
+          { button: c.button, url: t.url },
+          { small: c.small },
+          fallback(t.url),
+        ],
+        c.why(t.surface),
+        { crew: surfaceCrew(t.assistant), phone: { alt: w.surface.linked.picture, on: true } },
+      );
+    }
+    case "surface_code": {
+      const c = t.account ? w.surface.codeAccount : w.surface.code;
+      return doc(
+        w.joinCode.subject(t.code),
+        c.preheader,
+        w.joinCode.headline,
+        [{ p: c.body(t.surface, inertSender(t.display)) }, { code: t.code }, { note: c.onlyYou }, { small: c.small }],
+        c.why(t.surface),
+      );
+    }
+    case "surface_unavailable": {
+      const c = w.surface.unavailable;
+      return doc(
+        c.subject(t.surface),
+        c.preheader,
+        c.headline(t.surface),
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { note: c.askAdmin },
+          { button: c.button, url: t.url },
+          { small: c.small },
+          fallback(t.url),
+        ],
+        c.why(t.surface),
+        { crew: surfaceCrew(t.assistant), phone: { alt: c.picture, on: false } },
       );
     }
     case "surface_unlinked": {
