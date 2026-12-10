@@ -1823,9 +1823,6 @@
   "auth.reset.expired": {
     "value": "This link expired."
   },
-  "auth.reset.expiredLead": {
-    "value": "Links are valid for 1 hour."
-  },
   "auth.reset.askAgain": {
     "value": "Ask for another link"
   },
@@ -1885,9 +1882,6 @@
   },
   "invite.expiredTitle": {
     "value": "This invitation expired"
-  },
-  "invite.expiredText": {
-    "value": "Invitations last 7 days."
   },
   "invite.askNew": {
     "value": "Ask for a new invitation"
@@ -6733,20 +6727,11 @@
   "surface.view.gone.title": {
     "value": "This link ran out"
   },
-  "surface.view.gone.lead": {
-    "value": "Links to tasks work for 2 days, and links to a screen for 10 minutes. Ask for a new one in the chat."
-  },
-  "surface.view.opened.title": {
-    "value": "This link was already opened"
-  },
-  "surface.view.opened.lead": {
-    "value": "A link opens once. Ask for a new one in the chat."
+  "surface.view.done.title": {
+    "value": "This was already done here"
   },
   "surface.view.closed.title": {
     "value": "This page closed"
-  },
-  "surface.view.closed.lead": {
-    "value": "Ask for a new one in {{surface}}."
   },
   "surface.view.failed.title": {
     "value": "This page didn't load"
@@ -6831,36 +6816,6 @@
   },
   "surface.view.connectAi.forAgents": {
     "value": "{{agents}} will think with it. Sign in with your AI plan, or add an API key."
-  },
-  "surface.view.connectAi.way": {
-    "value": "How to connect"
-  },
-  "surface.view.connectAi.plan": {
-    "value": "My AI plan"
-  },
-  "surface.view.connectAi.claudeOpen": {
-    "value": "Open Claude's sign-in"
-  },
-  "surface.view.connectAi.codeEmpty": {
-    "value": "Paste the code first."
-  },
-  "surface.view.connectAi.chatgptOpen": {
-    "value": "Open ChatGPT's page"
-  },
-  "surface.view.connectAi.waiting": {
-    "value": "Waiting for the sign-in to finish"
-  },
-  "surface.view.connectAi.failed": {
-    "value": "The sign-in didn't finish. Try again."
-  },
-  "surface.view.connectAi.provider": {
-    "value": "Whose key"
-  },
-  "surface.view.connectAi.keyEmpty": {
-    "value": "Paste the key first."
-  },
-  "surface.view.connectAi.keyNote": {
-    "value": "It is checked with its provider, then kept locked. It never goes through the chat."
   },
   "surface.view.connect.lead.personal": {
     "value": "Your own connection. Your agents use it when you ask them."
@@ -8890,6 +8845,21 @@
   "rightHand.field.skill": {
     "value": "{{name}} skill"
   },
+  "rightHand.field.handle": {
+    "value": "In chat"
+  },
+  "rightHand.field.owner_role": {
+    "value": "Owner"
+  },
+  "rightHand.field.editors": {
+    "value": "Who can edit"
+  },
+  "rightHand.field.media_replies": {
+    "value": "GIFs and stickers"
+  },
+  "rightHand.field.learns_skills": {
+    "value": "Learns on its own"
+  },
   "rightHand.value.lookDefault": {
     "value": "The default look"
   },
@@ -9184,6 +9154,9 @@
   "rightHand.action.approve_always": {
     "value": "Always approve <b>{{actions}}</b> for <b>{{agent}}</b>"
   },
+  "rightHand.action.approve_always_off": {
+    "value": "Ask again before <b>{{actions}}</b> for <b>{{agent}}</b>"
+  },
   "rightHand.action.invite_people": {
     "value": "Invite <b>{{emails}}</b> to the workspace."
   },
@@ -9219,6 +9192,240 @@
   },
   "rightHand.action.kpiLower": {
     "value": "lower is better"
+  },
+  "rightHand.action.department": {
+    "value": "Change the department <b>{{name}}</b>"
+  },
+  "rightHand.action.department_create": {
+    "value": "Create the department <b>{{name}}</b>"
+  },
+  "rightHand.action.department_delete": {
+    "value": "Delete the department <b>{{name}}</b> for good"
+  },
+  "rightHand.action.duplicate_channel": {
+    "value": "Duplicate <b>#{{channel}}</b>, without its messages"
+  },
+  "rightHand.action.my_channel_join": {
+    "value": "Join <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_leave": {
+    "value": "Leave <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_mute": {
+    "value": "Mute <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_unmute": {
+    "value": "Unmute <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_pin": {
+    "value": "Pin the message in <b>#{{channel}}</b>"
+  },
+  "rightHand.action.my_channel_unpin": {
+    "value": "Unpin the message in <b>#{{channel}}</b>"
+  },
+  "rightHand.action.follow_thread_on": {
+    "value": "Follow the thread"
+  },
+  "rightHand.action.follow_thread_off": {
+    "value": "Stop following the thread"
+  },
+  "rightHand.action.routine_run_duplicate": {
+    "value": "Duplicate the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.routine_run_stop": {
+    "value": "Stop what the routine <b>{{name}}</b> is doing"
+  },
+  "rightHand.action.routine_run_continue": {
+    "value": "Let the routine <b>{{name}}</b> go on"
+  },
+  "rightHand.action.routine_run_take_over": {
+    "value": "Take over the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.routine_webhook_new_address": {
+    "value": "Give the routine <b>{{name}}</b> a new address and stop the old one"
+  },
+  "rightHand.action.routine_webhook_signature_off": {
+    "value": "Turn off the signature of the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.routine_webhook_test": {
+    "value": "Send a test call to the routine <b>{{name}}</b>"
+  },
+  "rightHand.action.update_connection": {
+    "value": "Rename <b>{{name}}</b> to <b>{{to}}</b>"
+  },
+  "rightHand.action.update_connection_team": {
+    "value": "Move your connection <b>{{name}}</b> to the team for good"
+  },
+  "rightHand.action.disconnect_connection": {
+    "value": "Disconnect <b>{{name}}</b>"
+  },
+  "rightHand.action.disconnect_mailbox": {
+    "value": "Disconnect the mailbox <b>{{name}}</b>"
+  },
+  "rightHand.action.disconnect_database": {
+    "value": "Disconnect the database <b>{{name}}</b>"
+  },
+  "rightHand.action.set_connector_tools": {
+    "value": "Change what agents may do with <b>{{name}}</b>: {{tools}}"
+  },
+  "rightHand.action.mailbox": {
+    "value": "Change the mailbox <b>{{name}}</b>"
+  },
+  "rightHand.action.database": {
+    "value": "Change the database <b>{{name}}</b>"
+  },
+  "rightHand.action.browser_profile_rename": {
+    "value": "Rename the browser profile <b>{{name}}</b>"
+  },
+  "rightHand.action.browser_profile_agents": {
+    "value": "Change which agents use the browser profile <b>{{name}}</b>"
+  },
+  "rightHand.action.browser_profile_delete": {
+    "value": "Delete the browser profile <b>{{name}}</b> for good"
+  },
+  "rightHand.action.integration_app_rename": {
+    "value": "Rename the app <b>{{name}}</b>"
+  },
+  "rightHand.action.integration_app_delete": {
+    "value": "Delete the app <b>{{name}}</b> for good, its messages stay"
+  },
+  "rightHand.action.remove_oauth_client": {
+    "value": "Remove the workspace's OAuth client for <b>{{name}}</b>"
+  },
+  "rightHand.action.ai_key": {
+    "value": "Make <b>{{name}}</b> the workspace's default key"
+  },
+  "rightHand.action.plan_settings_serves_everyone": {
+    "value": "Let everyone in the workspace use your plan <b>{{name}}</b>"
+  },
+  "rightHand.action.plan_settings_serves_owner": {
+    "value": "Keep your plan <b>{{name}}</b> for you alone"
+  },
+  "rightHand.action.plan_settings_take_back": {
+    "value": "Take your plan <b>{{name}}</b> back from other people's agents"
+  },
+  "rightHand.action.plan_settings_release": {
+    "value": "Take the agents off your plan <b>{{name}}</b>"
+  },
+  "rightHand.action.plan_settings_fallback_on": {
+    "value": "Let agents go on with the workspace's key when their plan hits its limit"
+  },
+  "rightHand.action.plan_settings_fallback_off": {
+    "value": "Stop agents at their plan's limit, without the workspace's key"
+  },
+  "rightHand.action.approval_cancel": {
+    "value": "Withdraw the approval of <b>{{tool}}</b>"
+  },
+  "rightHand.action.approval_run_now": {
+    "value": "Run <b>{{tool}}</b> now, ahead of its turn"
+  },
+  "rightHand.action.my_cover": {
+    "value": "Let <b>{{name}}</b> approve for you"
+  },
+  "rightHand.action.my_cover_end": {
+    "value": "Have nobody approve for you"
+  },
+  "rightHand.action.right_hand_approvals": {
+    "value": "Change what I create and adjust for you"
+  },
+  "rightHand.action.right_hand_approvals_off": {
+    "value": "Stop me creating and adjusting agents for you"
+  },
+  "rightHand.action.invite_link_renew": {
+    "value": "Give the invitation link 30 more days"
+  },
+  "rightHand.action.invite_link_off": {
+    "value": "Turn off the invitation link"
+  },
+  "rightHand.action.suggest_person": {
+    "value": "Suggest inviting <b>{{email}}</b>"
+  },
+  "rightHand.action.suggest_person_cancel": {
+    "value": "Take back your suggestion of <b>{{email}}</b>"
+  },
+  "rightHand.action.workspace_accent": {
+    "value": "Set the workspace's accent color to <b>{{color}}</b>"
+  },
+  "rightHand.action.workspace_accent_default": {
+    "value": "Put the workspace's accent color back to the default"
+  },
+  "rightHand.action.usage_limits": {
+    "value": "Change people's monthly AI spend limits"
+  },
+  "rightHand.action.sandbox_settings": {
+    "value": "Change the workspace's code sandbox"
+  },
+  "rightHand.action.computer_rename": {
+    "value": "Rename the computer <b>{{name}}</b>"
+  },
+  "rightHand.action.computer_pause": {
+    "value": "Pause the computer <b>{{name}}</b>"
+  },
+  "rightHand.action.computer_resume": {
+    "value": "Resume the computer <b>{{name}}</b>"
+  },
+  "rightHand.action.computer_remove": {
+    "value": "Remove the computer <b>{{name}}</b> from the workspace"
+  },
+  "rightHand.action.set_my_profile": {
+    "value": "Change your profile"
+  },
+  "rightHand.action.wiki_page_rename": {
+    "value": "Rename the wiki page <b>{{title}}</b>"
+  },
+  "rightHand.action.wiki_page_move": {
+    "value": "Move the wiki page <b>{{title}}</b> to another folder"
+  },
+  "rightHand.action.wiki_page_delete": {
+    "value": "Send the wiki page <b>{{title}}</b> to the trash"
+  },
+  "rightHand.action.wiki_page_restore": {
+    "value": "Restore the wiki page <b>{{title}}</b>"
+  },
+  "rightHand.action.drive_file_rename": {
+    "value": "Rename the file <b>{{title}}</b>"
+  },
+  "rightHand.action.drive_file_delete": {
+    "value": "Delete the file <b>{{title}}</b>"
+  },
+  "rightHand.action.drive_file_restore": {
+    "value": "Restore the file <b>{{title}}</b>"
+  },
+  "rightHand.action.skill_admin_delete": {
+    "value": "Delete the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_restore": {
+    "value": "Restore the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_lock": {
+    "value": "Lock the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_unlock": {
+    "value": "Unlock the skill <b>{{name}}</b>"
+  },
+  "rightHand.action.skill_admin_auto_update_on": {
+    "value": "Let the skill <b>{{name}}</b> update on its own"
+  },
+  "rightHand.action.skill_admin_auto_update_off": {
+    "value": "Stop the skill <b>{{name}}</b> updating on its own"
+  },
+  "rightHand.action.dashboard_delete": {
+    "value": "Delete the dashboard <b>{{name}}</b> for good, with its widgets"
+  },
+  "rightHand.action.dashboard_remove_widget": {
+    "value": "Take <b>{{widget}}</b> off the dashboard <b>{{name}}</b>, with its history"
+  },
+  "rightHand.action.delete_issue": {
+    "value": "Delete the task <b>#{{number}} {{title}}</b> for good, with its conversation"
+  },
+  "rightHand.action.calendar_event_create": {
+    "value": "Create the event <b>{{title}}</b> on your calendar"
+  },
+  "rightHand.action.calendar_event_update": {
+    "value": "Change the event <b>{{title}}</b>"
+  },
+  "rightHand.action.calendar_event_delete": {
+    "value": "Delete the event <b>{{title}}</b> for good"
   },
   "teamWeek.title": {
     "value": "Team week"
@@ -11476,6 +11683,9 @@
   "agentActions.workspace.changed_approve_always": {
     "value": "<b>{{agent}}</b> does <b>{{actions}}</b> without asking"
   },
+  "agentActions.workspace.changed_approve_always_off": {
+    "value": "<b>{{agent}}</b> asks again before <b>{{actions}}</b>"
+  },
   "agentActions.workspace.changed_invite_people": {
     "value": "Invited <b>{{invited}}</b> to the workspace"
   },
@@ -11487,6 +11697,240 @@
   },
   "agentActions.workspace.changed_stop_kpi": {
     "value": "Stopped tracking <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_department": {
+    "value": "Changed the department <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_department_create": {
+    "value": "Created the department <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_department_delete": {
+    "value": "Deleted the department <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_duplicate_channel": {
+    "value": "Duplicated <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_join": {
+    "value": "Added you to <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_leave": {
+    "value": "Took you out of <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_mute": {
+    "value": "Muted <b>#{{channel}}</b> for you"
+  },
+  "agentActions.workspace.changed_my_channel_unmute": {
+    "value": "Unmuted <b>#{{channel}}</b> for you"
+  },
+  "agentActions.workspace.changed_my_channel_pin": {
+    "value": "Pinned the message in <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_my_channel_unpin": {
+    "value": "Unpinned the message in <b>#{{channel}}</b>"
+  },
+  "agentActions.workspace.changed_follow_thread_on": {
+    "value": "You now follow the thread"
+  },
+  "agentActions.workspace.changed_follow_thread_off": {
+    "value": "You no longer follow the thread"
+  },
+  "agentActions.workspace.changed_routine_run_duplicate": {
+    "value": "Duplicated the routine as <b>{{name}}</b>, paused"
+  },
+  "agentActions.workspace.changed_routine_run_stop": {
+    "value": "Stopped what the routine <b>{{name}}</b> was doing"
+  },
+  "agentActions.workspace.changed_routine_run_continue": {
+    "value": "Let the routine <b>{{name}}</b> go on"
+  },
+  "agentActions.workspace.changed_routine_run_take_over": {
+    "value": "The routine <b>{{name}}</b> is yours now"
+  },
+  "agentActions.workspace.changed_routine_webhook_new_address": {
+    "value": "Gave the routine <b>{{name}}</b> a new address"
+  },
+  "agentActions.workspace.changed_routine_webhook_signature_off": {
+    "value": "Turned off the signature of the routine <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_routine_webhook_test": {
+    "value": "Sent a test call to the routine <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_update_connection": {
+    "value": "Renamed <b>{{name}}</b> to <b>{{to}}</b>"
+  },
+  "agentActions.workspace.changed_update_connection_team": {
+    "value": "Moved your connection <b>{{name}}</b> to the team"
+  },
+  "agentActions.workspace.changed_disconnect_connection": {
+    "value": "Disconnected <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_disconnect_mailbox": {
+    "value": "Disconnected the mailbox <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_disconnect_database": {
+    "value": "Disconnected the database <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_set_connector_tools": {
+    "value": "Changed what agents may do with <b>{{name}}</b>: {{tools}}"
+  },
+  "agentActions.workspace.changed_mailbox": {
+    "value": "Changed the mailbox <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_database": {
+    "value": "Changed the database <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_browser_profile_rename": {
+    "value": "Renamed the browser profile <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_browser_profile_agents": {
+    "value": "Changed which agents use the browser profile <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_browser_profile_delete": {
+    "value": "Deleted the browser profile <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_integration_app_rename": {
+    "value": "Renamed the app <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_integration_app_delete": {
+    "value": "Deleted the app <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_remove_oauth_client": {
+    "value": "Removed the workspace's OAuth client for <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_ai_key": {
+    "value": "Made <b>{{name}}</b> the workspace's default key"
+  },
+  "agentActions.workspace.changed_plan_settings_serves_everyone": {
+    "value": "Everyone in the workspace now uses your plan <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_plan_settings_serves_owner": {
+    "value": "Only you use your plan <b>{{name}}</b> now"
+  },
+  "agentActions.workspace.changed_plan_settings_take_back": {
+    "value": "Took your plan <b>{{name}}</b> back from other people's agents"
+  },
+  "agentActions.workspace.changed_plan_settings_release": {
+    "value": "Took the agents off your plan <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_plan_settings_fallback_on": {
+    "value": "Agents now go on with the workspace's key when their plan hits its limit"
+  },
+  "agentActions.workspace.changed_plan_settings_fallback_off": {
+    "value": "Agents now stop at their plan's limit"
+  },
+  "agentActions.workspace.changed_approval_cancel": {
+    "value": "Withdrew the approval of <b>{{tool}}</b>"
+  },
+  "agentActions.workspace.changed_approval_run_now": {
+    "value": "Ran <b>{{tool}}</b> ahead of its turn"
+  },
+  "agentActions.workspace.changed_my_cover": {
+    "value": "<b>{{name}}</b> now approves for you"
+  },
+  "agentActions.workspace.changed_my_cover_end": {
+    "value": "Nobody approves for you now"
+  },
+  "agentActions.workspace.changed_right_hand_approvals": {
+    "value": "Changed what I create and adjust for you"
+  },
+  "agentActions.workspace.changed_right_hand_approvals_off": {
+    "value": "I no longer create or adjust agents for you"
+  },
+  "agentActions.workspace.changed_invite_link_renew": {
+    "value": "Gave the invitation link 30 more days"
+  },
+  "agentActions.workspace.changed_invite_link_off": {
+    "value": "Turned off the invitation link"
+  },
+  "agentActions.workspace.changed_suggest_person": {
+    "value": "Suggested inviting <b>{{email}}</b>"
+  },
+  "agentActions.workspace.changed_suggest_person_cancel": {
+    "value": "Took back your suggestion of <b>{{email}}</b>"
+  },
+  "agentActions.workspace.changed_workspace_accent": {
+    "value": "Set the workspace's accent color to <b>{{color}}</b>"
+  },
+  "agentActions.workspace.changed_workspace_accent_default": {
+    "value": "The workspace's accent color is the default again"
+  },
+  "agentActions.workspace.changed_usage_limits": {
+    "value": "Changed people's monthly AI spend limits"
+  },
+  "agentActions.workspace.changed_sandbox_settings": {
+    "value": "Changed the workspace's code sandbox"
+  },
+  "agentActions.workspace.changed_computer_rename": {
+    "value": "Renamed the computer <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_computer_pause": {
+    "value": "Paused the computer <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_computer_resume": {
+    "value": "Resumed the computer <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_computer_remove": {
+    "value": "Removed the computer <b>{{name}}</b> from the workspace"
+  },
+  "agentActions.workspace.changed_set_my_profile": {
+    "value": "Changed your profile"
+  },
+  "agentActions.workspace.changed_wiki_page_rename": {
+    "value": "Renamed the wiki page <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_wiki_page_move": {
+    "value": "Moved the wiki page <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_wiki_page_delete": {
+    "value": "Sent the wiki page <b>{{title}}</b> to the trash"
+  },
+  "agentActions.workspace.changed_wiki_page_restore": {
+    "value": "Restored the wiki page <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_drive_file_rename": {
+    "value": "Renamed the file <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_drive_file_delete": {
+    "value": "Deleted the file <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_drive_file_restore": {
+    "value": "Restored the file <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_delete": {
+    "value": "Deleted the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_restore": {
+    "value": "Restored the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_lock": {
+    "value": "Locked the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_unlock": {
+    "value": "Unlocked the skill <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_skill_admin_auto_update_on": {
+    "value": "The skill <b>{{name}}</b> now updates on its own"
+  },
+  "agentActions.workspace.changed_skill_admin_auto_update_off": {
+    "value": "The skill <b>{{name}}</b> no longer updates on its own"
+  },
+  "agentActions.workspace.changed_dashboard_delete": {
+    "value": "Deleted the dashboard <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_dashboard_remove_widget": {
+    "value": "Took a widget off the dashboard <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_delete_issue": {
+    "value": "Deleted the task <b>#{{number}} {{title}}</b>"
+  },
+  "agentActions.workspace.changed_calendar_event_create": {
+    "value": "Created the event <b>{{title}}</b> on your calendar"
+  },
+  "agentActions.workspace.changed_calendar_event_update": {
+    "value": "Changed the event <b>{{title}}</b>"
+  },
+  "agentActions.workspace.changed_calendar_event_delete": {
+    "value": "Deleted the event <b>{{title}}</b>"
   },
   "agentActions.other": {
     "value": "Made a change"
@@ -13649,6 +14093,12 @@
   },
   "vault.card.save": {
     "value": "Save to the Vault"
+  },
+  "vault.card.already": {
+    "value": "Already in the Vault. Share it with {{agent}}:"
+  },
+  "vault.card.another": {
+    "value": "Type another one"
   },
   "vault.card.saveFor": {
     "value": "Save to the Vault for {{agent}}"
@@ -28766,6 +29216,15 @@
   "aiHub.order.fallbackHint": {
     "value": "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use. A mission never does."
   },
+  "aiHub.credits.label": {
+    "value": "Use ChatGPT credits after the limit"
+  },
+  "aiHub.credits.hint": {
+    "value": "When the plan's Codex limit is used up, agents keep working on its ChatGPT credits. If Automatic Reload is on in ChatGPT, this may charge the card on file. Off: they wait for the limit to reset."
+  },
+  "aiHub.credits.ownerOnly": {
+    "value": "Only the person who connected it can change this."
+  },
   "aiHub.detail.limits": {
     "value": "Limits"
   },
@@ -29382,6 +29841,21 @@
   },
   "aiAccounts.usage.limitedUntil": {
     "value": "At the limit until {{when}}"
+  },
+  "aiAccounts.usage.paid.credits": {
+    "value": "Using credits"
+  },
+  "aiAccounts.usage.paid.extra": {
+    "value": "Using extra usage"
+  },
+  "aiAccounts.usage.credits.name": {
+    "value": "Credits"
+  },
+  "aiAccounts.usage.credits.unlimited": {
+    "value": "Unlimited"
+  },
+  "aiAccounts.usage.credits.some": {
+    "value": "Available"
   },
   "aiAccounts.usage.updated": {
     "value": "Updated {{ago}}"
@@ -30487,6 +30961,9 @@
   },
   "palette.keysKeywords": {
     "value": "model ai api key plan claude codex chatgpt provider"
+  },
+  "palette.vaultKeywords": {
+    "value": "password login key secret credential vault cofre senha"
   },
   "palette.themeOption": {
     "value": "Theme: {{theme}}"
@@ -37079,15 +37556,6 @@
   "connectors.noToolsNow": {
     "value": "No tools right now"
   },
-  "connectors.notReviewed": {
-    "value": "Waiting for review"
-  },
-  "connectors.toReview": {
-    "value": {
-      "one": "{{count}} new tool to review",
-      "other": "{{count}} new tools to review"
-    }
-  },
   "connectors.usedBy": {
     "value": {
       "one": "{{count}} of {{total}} agents",
@@ -37096,12 +37564,6 @@
   },
   "connectors.usedByNone": {
     "value": "No agents yet"
-  },
-  "connectors.review": {
-    "value": "Review"
-  },
-  "connectors.reviewName": {
-    "value": "Review {{name}}"
   },
   "connectors.who": {
     "value": "Who uses it"
@@ -40111,8 +40573,8 @@
   },
   "toolReview.lead": {
     "value": {
-      "one": "We sorted the {{count}} tool of {{name}}. Check only what needs you.",
-      "other": "We sorted the {{count}} tools of {{name}}. Check only what needs you."
+      "one": "We sorted the {{count}} tool of {{name}}. What we couldn't tell asks for your approval.",
+      "other": "We sorted the {{count}} tools of {{name}}. What we couldn't tell asks for your approval."
     }
   },
   "toolReview.catalogLead": {
@@ -40142,32 +40604,14 @@
   "toolReview.refresh": {
     "value": "Look for new tools"
   },
-  "toolReview.decideTitle": {
-    "value": "Need your decision · {{count}}"
+  "toolReview.new": {
+    "value": "New"
   },
-  "toolReview.decideHelp": {
-    "value": "Their names don't say what they do. Confirm the suggestion or pick another."
-  },
-  "toolReview.acceptAll": {
-    "value": "Accept the suggestions"
-  },
-  "toolReview.accepted": {
+  "toolReview.newCount": {
     "value": {
-      "one": "{{count}} suggestion accepted",
-      "other": "{{count}} suggestions accepted"
+      "one": "{{count}} new",
+      "other": "{{count}} new"
     }
-  },
-  "toolReview.suggestion": {
-    "value": "Suggestion: <b>{{level}}</b> ({{reason}})"
-  },
-  "toolReview.ok": {
-    "value": "OK"
-  },
-  "toolReview.confirm": {
-    "value": "Confirm {{name}}"
-  },
-  "toolReview.moved": {
-    "value": "“{{name}}” moved to {{subject}}"
   },
   "toolReview.levelOf": {
     "value": "Level of {{name}}"
@@ -40210,18 +40654,6 @@
   },
   "toolReview.help.off": {
     "value": "Off: agents don't get it"
-  },
-  "toolReview.one.read": {
-    "value": "only looks"
-  },
-  "toolReview.one.write": {
-    "value": "changes things"
-  },
-  "toolReview.one.approval": {
-    "value": "asks for approval"
-  },
-  "toolReview.one.off": {
-    "value": "off"
   },
   "toolReview.many.read": {
     "value": {
@@ -40281,22 +40713,10 @@
     "value": "{{hits}} of {{count}} tools"
   },
   "toolReview.doneTitle": {
-    "value": "Done. All reviewed."
+    "value": "Done. It's already working."
   },
   "toolReview.doneSub": {
     "value": "The agent knows what it can do on its own in {{name}}."
-  },
-  "toolReview.review": {
-    "value": {
-      "one": "Review the suggestion",
-      "other": "Review the {{count}} suggestions"
-    }
-  },
-  "toolReview.missing": {
-    "value": {
-      "one": "{{count}} decision left. If you continue, the suggestion applies.",
-      "other": "{{count}} decisions left. If you continue, the suggestions apply."
-    }
   },
   "toolReview.later": {
     "value": "You can change all of this later."
@@ -40696,9 +41116,6 @@
   },
   "connectFlow.done.everyone": {
     "value": "Every agent can use it."
-  },
-  "connectFlow.done.waiting": {
-    "value": "Agents get the tools only when you continue, at the levels we suggest."
   },
   "connectFlow.done.asks": {
     "value": {
@@ -42301,6 +42718,9 @@
   },
   "errors.surface.digitsNeeded": {
     "value": "Type the two digits the chat app shows you, then confirm."
+  },
+  "errors.surface.digitsShared": {
+    "value": "Another request was waiting with the same digits, so the requests were canceled. Ask again from the chat app, or make a code here."
   },
   "errors.wallpaper.notYours": {
     "value": "That photo isn't yours."
@@ -48781,6 +49201,9 @@
   "settings.kinds.image": {
     "value": "Images"
   },
+  "settings.kinds.video": {
+    "value": "Videos"
+  },
   "settings.usageCalls": {
     "value": {
       "one": "{{count}} call",
@@ -50568,6 +50991,9 @@
   "chat.work.leftOut.why.app": {
     "value": "an integration app's message started this run"
   },
+  "chat.work.leftOut.why.webhook": {
+    "value": "a webhook's call started this run"
+  },
   "chat.work.leftOut.why.notLent": {
     "value": "the routine doesn't lend {{keys}}"
   },
@@ -50675,6 +51101,9 @@
   },
   "chat.work.step.creatingImage": {
     "value": "Made an image"
+  },
+  "chat.work.step.creatingVideo": {
+    "value": "Started a video"
   },
   "chat.work.step.exportingFile": {
     "value": "Saved a file to the Drive"
@@ -51044,6 +51473,9 @@
   },
   "chat.activity.creatingImage": {
     "value": "making an image"
+  },
+  "chat.activity.creatingVideo": {
+    "value": "starting a video"
   },
   "chat.activity.exportingFile": {
     "value": "saving a file to Drive"
@@ -51648,6 +52080,9 @@
   "chat.body.budget_wait": {
     "value": "My budget for the month ran out. I'll go on {{when}}, or sooner if an admin raises it."
   },
+  "chat.body.usage_credits_ended": {
+    "value": "The {{plan}} credits ran out too."
+  },
   "chat.body.usage_wait_canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
@@ -51877,7 +52312,13 @@
     "value": "{{org}} is ready."
   },
   "chat.body.surfacePlanNoAi": {
+    "value": "Connect an AI to {{org}} and I'll answer here."
+  },
+  "chat.body.surfacePlanNoAiApp": {
     "value": "Connect an AI to {{org}} in the app and I'll answer here: {{url}}"
+  },
+  "chat.body.surfaceAnswerAgain": {
+    "value": "I couldn't answer your earlier message. Send it again and I'll answer here."
   },
   "chat.body.surfaceSecretSaved": {
     "value": "Saved {{title}} in the Vault. The value never went through this chat."
@@ -52148,6 +52589,12 @@
   },
   "builtinTools.generate_image.description": {
     "value": "Makes images with the workspace's image AI, in the conversation or on a canvas. Paid from its budget."
+  },
+  "builtinTools.generate_video.label": {
+    "value": "Generate videos"
+  },
+  "builtinTools.generate_video.description": {
+    "value": "Makes short video clips with the workspace's video AI, posted in the conversation. Paid from its budget."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"
@@ -53314,18 +53761,6 @@
   "browser.inCard.unavailable": {
     "value": "The browser can't be shown right now. Trying again…"
   },
-  "browser.inCard.closed": {
-    "value": "{{name}}'s browser is closed."
-  },
-  "browser.inCard.closedHelp": {
-    "value": "Logins stay saved for next time."
-  },
-  "browser.inCard.closedControl": {
-    "value": "Type an address above to open a site."
-  },
-  "browser.inCard.subClosed": {
-    "value": "Closed"
-  },
   "browser.inCard.subStuck": {
     "value": "Didn't open · try again"
   },
@@ -53433,6 +53868,27 @@
   },
   "browser.now.handedBack": {
     "value": "Handed back to {{name}}."
+  },
+  "browser.cursor.click": {
+    "value": "Clicking"
+  },
+  "browser.cursor.double": {
+    "value": "Double-clicking"
+  },
+  "browser.cursor.type": {
+    "value": "Typing"
+  },
+  "browser.cursor.scroll": {
+    "value": "Scrolling"
+  },
+  "browser.cursor.drag": {
+    "value": "Dragging"
+  },
+  "browser.cursor.wait": {
+    "value": "Waiting"
+  },
+  "browser.cursor.open": {
+    "value": "Opening a site"
   },
   "browser.watch.title": {
     "value": "In the browser"
@@ -55595,32 +56051,23 @@
   "widgets.sizes.label": {
     "value": "Size"
   },
-  "widgets.sizes.s": {
-    "value": "S"
+  "widgets.sizes.wide.quarter": {
+    "value": "A quarter of the width"
   },
-  "widgets.sizes.m": {
-    "value": "M"
+  "widgets.sizes.wide.half": {
+    "value": "Half the width"
   },
-  "widgets.sizes.l": {
-    "value": "L"
+  "widgets.sizes.wide.full": {
+    "value": "The whole width"
   },
-  "widgets.sizeNames.s": {
-    "value": "Small"
+  "widgets.sizes.rows": {
+    "value": {
+      "one": "{{count}} row",
+      "other": "{{count}} rows"
+    }
   },
-  "widgets.sizeNames.m": {
-    "value": "Medium"
-  },
-  "widgets.sizeNames.l": {
-    "value": "Large"
-  },
-  "widgets.sizeHints.s": {
-    "value": "One column"
-  },
-  "widgets.sizeHints.m": {
-    "value": "Two columns"
-  },
-  "widgets.sizeHints.l": {
-    "value": "Two columns, bigger charts"
+  "widgets.sizes.hint": {
+    "value": "{{wide}} · {{rows}}"
   },
   "widgets.status.building": {
     "value": "{{name}} is building the widget and the routine that will update it…"
@@ -55651,6 +56098,12 @@
   },
   "widgets.failure.resolve": {
     "value": "Resolve"
+  },
+  "widgets.failure.said": {
+    "value": "I couldn't update this"
+  },
+  "widgets.failure.saidNoAi": {
+    "value": "I need an AI to update this"
   },
   "widgets.failure.agent_reported": {
     "value": "{{detail}}"

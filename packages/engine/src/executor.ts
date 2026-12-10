@@ -44,7 +44,7 @@ import {
   textOf,
 } from "@agenteschat/providers";
 import { autoPlanModel, droppedPlanModel, ownLimitsModel, planModel, planOf } from "@agenteschat/providers/plans";
-import { PLAN_NOTICE, PLAN_PAUSE } from "@agenteschat/ui/plan-state";
+import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/ui/plan-state";
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { withTimeout } from "./agent-media";
@@ -97,10 +97,12 @@ import {
   noteModelLimit,
   notePlanLimit,
   offRefusal,
+  paidUsageOpen,
   recordRunBrain,
   refusalScope,
   regionRefusal,
   resolveBrain,
+  storedPlanLimit,
   storedPlanUsage,
   UNAVAILABLE_CODES,
 } from "./brains/select";
@@ -117,6 +119,7 @@ import {
   isComputerBrain,
   type ToolResult,
 } from "./brains/types";
+import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browsersPrompt } from "./browser/tools";
 import { BROWSER_SCOPE } from "./browser/types";
@@ -337,6 +340,7 @@ import { forgetRunReads, holdsRunReads } from "./outbound";
 import { enqueue, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
 import { assertPersonUnderLimit } from "./person-usage";
+import { placesNote } from "./places";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
 import { ASK_USER_TOOL, QUESTION_MAX_CHARS, questionResult } from "./questions";
 import {
@@ -399,6 +403,7 @@ import {
   publishPauseCards,
   type RunToolScope,
   runMessageMeta,
+  type StartedRoutineRun,
   storedTranscript,
   takeBridgeResult,
   waitOf,
@@ -453,6 +458,7 @@ import {
 import { billingHold, standingErrorDetail, standingRefusal } from "./standing";
 import { personAskedLately, rerootRun, runStretchOf } from "./stretch";
 import { isStuck, noteStep, STUCK_END_NOTE, STUCK_END_REPLY_NOTE, STUCK_NOTE, type StuckState } from "./stuck";
+import { type SurfaceViewRef, VIEWS_PER_REPLY } from "./surfaces/views";
 import { archivedAgentsPrompt, FIND_AGENT_TOOL, renamedAgentsPrompt, teammateMeans } from "./team";
 import { linkRunChecks, runChecksForReply } from "./team-actions";
 import { carriesCredential, cliErrorWords, maskCredentials, maskCredentialsExcept, scrubSignIns } from "./tool-detail";
@@ -494,6 +500,7 @@ import {
   longWorkHasRoom,
   nextMonthStart,
   overrideHolds,
+  PLAN_FULL,
   type PlanReadingRef,
   paysExtraUsage,
   planName,
@@ -669,6 +676,8 @@ export interface EngineDeps {
    * §11): its first command then skips Chrome's start. Never waited on.
    */
   warmBrowser?(at: { orgId: string; agentId: string; threadRootId: string }): void;
+  /** A turn that used the agent's browser ended: the page's picture for the agent's card (ADR 0040 §22). */
+  keepPicture?(at: { orgId: string; agentId: string; machineId: string }): void;
   /** Lets go of the phones a run held once it ends (`releaseRunPhones`, bring your own devices). */
   releaseRunPhones?(run: { id: string; orgId: string; agentId: string }): Promise<unknown>;
 }
@@ -758,6 +767,8 @@ export interface Transcript {
   phone?: BrowserTrailStep[];
   /** Tasks the right hand handed on, not yet on a posted message (`meta.tasks`, its chips). */
   tasks?: HandedTask[];
+  /** Routine runs it started, not yet on a posted message (`meta.routineRuns`, their cards). */
+  routineRuns?: StartedRoutineRun[];
   /** A report it offered about the app, not yet on a posted message (`meta.feedbackOffer`, ADR 0160 §12). */
   feedbackOffer?: PendingFeedbackOffer;
   /** A switch a call found off on its computer, not yet on a posted message (`meta.toolOff`, its one-click card). */
@@ -768,6 +779,8 @@ export interface Transcript {
   reacted?: boolean;
   /** A file it opened was left out by a text-only connection, not yet on a posted message (`meta.filesTextOnly`). */
   filesTextOnly?: boolean;
+  /** Views it sent a link to on the outside chat, not yet on a posted message (`meta.views`, their buttons). */
+  views?: SurfaceViewRef[];
   /** It sent a GIF or its sticker (`send_gif`, `send_sticker`, ADR 0091): an empty final answer posts nothing. */
   mediaSent?: boolean;
   /** A mission `report` card was posted this run: it is the answer, an empty final reply posts nothing. */
@@ -869,6 +882,11 @@ export interface Transcript {
     scope?: ModelScope;
     /** Parked again on its limit right after a wake: no wake for `REPARK_STEADY_MS` after that park, only its timer. */
     steady?: true;
+    /**
+     * Refused at its plan's limit although the plan's reading had paid usage to go on into (`paidUsageOpen`): only paid
+     * usage that comes since, or room in the plan's windows, wakes it (`wakeOnRoom`), never another reading of the same.
+     */
+    paidRefused?: true;
     /** A plan pause's: where its plan was read. */
     reading?: PlanReadingRef;
     /** Its computer is just gone (within the outage grace): it waits without a word, and no outage shows yet. */
@@ -1371,6 +1389,8 @@ export async function executeRun(deps: EngineDeps, runId: string, options: RunJo
     steerGate.close();
     clearInterval(heartbeat);
     unregisterRunAbort(runId, abort);
+    const browsed = takeBrowserRun(runId);
+    if (browsed) deps.keepPicture?.(browsed);
     if (holdsRunReads(runId)) {
       const [row] = await deps.db
         .select({ status: agentRuns.status })
@@ -2946,7 +2966,12 @@ async function executeRunInner(
         // Granted is enough: on demand their group is one `use_tool` away (ADR 0196 §6). `image_search` is every
         // agent's (no scope), so it says nothing about the Drive's.
         ...(granted.some((t) => LIVE_FILE_TOOLS.has(t.name) && t.name !== "image_search" && !t.connectionId)
-          ? { liveFiles: { images: granted.some((t) => t.name === "generate_image" && !t.connectionId) } }
+          ? {
+              liveFiles: {
+                images: granted.some((t) => t.name === "generate_image" && !t.connectionId),
+                videos: granted.some((t) => t.name === "generate_video" && !t.connectionId),
+              },
+            }
           : {}),
         ...(deps.blockSpec ? { blockSpec: deps.blockSpec } : {}),
         choices: choicesApply && tools.some((t) => t.name === ASK_CHOICES_TOOL),
@@ -3128,6 +3153,12 @@ async function executeRunInner(
     // Per turn, like memory: a live computer session reads "# This turn", never a later system prompt.
     if (archived) system.push({ turn: true, found: true, text: archived });
     if (renamed) system.push({ turn: true, found: true, text: renamed });
+    const places = placesNote(system.map((b) => b.text).join("\n"), context.appLocale, {
+      orgId: run.orgId,
+      agentId: run.agentId,
+      personal: context.personal,
+    });
+    if (places) system.push({ turn: true, found: true, text: places });
     const stats = {
       ...context.stats,
       model: agent.model,
@@ -4315,8 +4346,22 @@ async function executeRunInner(
       elapsedMs: Date.now() - claimedAt,
     });
   };
-  /** Long work goes on only with an account under the pause line, never into a lent plan's extra usage. */
-  const underTheLine = (usage: PlanUsage | null) => longWorkHasRoom(planReading(usage, plan.model ?? null, false));
+  /**
+   * Whether the plan it thinks with now may go past its windows: a run moved to someone else's uses a lent plan. The
+   * right hand answers its person on their own plan's paid usage, but its long work (`long`) never spends it.
+   */
+  const mayPay = async (long: boolean) => {
+    const move = (transcript as Transcript).accountMove;
+    if (move?.lentBy) return false;
+    if (isRightHand(agent)) return !long && paysExtraUsage(await planAgent(), thinksFor);
+    return paysExtraUsage(move ? { builtin: agent.builtin } : agent);
+  };
+  /**
+   * Long work goes on only with an account under the pause line, or one of its owner's that goes on into what they pay
+   * (`paid`): never into a lent plan's extra usage.
+   */
+  const underTheLine = (usage: PlanUsage | null, _id?: string, paid = false) =>
+    longWorkHasRoom(planReading(usage, plan.model ?? null, paid && !isRightHand(agent), Date.now(), plan.kind));
   /** Accounts this claim thought with or was refused on: each at most once (a park with a timer separates claims). */
   const triedThisClaim = new Set<string>();
   /**
@@ -4330,7 +4375,7 @@ async function executeRunInner(
    */
   const moveToNextAccount = async (
     cause: AccountSwitch["cause"],
-    room?: (usage: PlanUsage | null, accountId: string) => boolean,
+    room?: (usage: PlanUsage | null, accountId: string, paid: boolean) => boolean,
   ): Promise<NextAccount | null> => {
     const t = transcript as Transcript;
     const home = plan.account;
@@ -4343,6 +4388,8 @@ async function executeRunInner(
     const person = isRightHand(agent) ? await rightHandPerson(db, agent, run) : null;
     const next = await nextAccountPlan(deps, await planAgent(), plan, tried, {
       ...(room ? { room } : {}),
+      // Already going on into its owner's paid usage: only a free account is worth a move.
+      ...(cause === "extra" ? { free: true } : {}),
       forPerson: person,
       asker: isRightHand(agent) ? null : await runAsker(db, agent, run),
       own,
@@ -4352,6 +4399,8 @@ async function executeRunInner(
     await db.update(agentRuns).set({ brainSessionId: next.plan.session.id }).where(eq(agentRuns.id, run.id));
     plan = next.plan;
     triedThisClaim.add(to.id);
+    // Left for a free account, not refused: it takes the run back when that one fills up.
+    if (cause === "extra") triedThisClaim.delete(home.id);
     // Back on the agent's own account (it reset while the run waited on another): the run is no longer moved.
     if (to.id === own) delete t.accountMove;
     else
@@ -5057,20 +5106,32 @@ async function executeRunInner(
   };
 
   /**
+   * The plan's credits ran out with its window full (`PlanCredits.ended`), or it refused a turn (`refused`) that its last
+   * reading would have put on them: that reading may come after the refusal.
+   */
+  const creditsOver = async (machineId: string, refused: boolean) => {
+    if (plan.kind !== "codex") return false;
+    const usage = await storedPlanUsage(db, run.orgId, machineId, plan.kind, plan.account?.id).catch(() => null);
+    if (usage?.creditsOn !== true) return false;
+    return usage.credits?.ended === true || (refused && usage.credits?.left === true && planFull(usage));
+  };
+  const creditsEndedText = (name: string) => `The ${name} credits ran out too.`;
+
+  /**
    * The card of long work paused near a limit (ADR 0118), posted as the agent where it answers: Continuar agora on
    * it (`continueUsagePause`) is for the person behind the work (`forUserId`), the agent's owner and admins.
    */
   const postUsagePauseCard = async (
     tx: Executor,
     pause: { source: "plan" | "budget"; used: number; window?: string },
-    w: { waitId: string; plan: string; resetsAt?: string },
+    w: { waitId: string; plan: string; resetsAt?: string; creditsEnded?: boolean },
   ) => {
     const forUserId = await personOfMessage(tx, run.orgId, run.triggerMessageId).catch(() => null);
     const window = pause.window ? (USAGE_WINDOW_WORDS[pause.window] ?? "") : "";
     const text =
       pause.source === "budget"
         ? `${agent.name} paused this work · monthly budget at ${pause.used}%. It picks up when the budget renews, or sooner if it goes up. Quick replies keep going.`
-        : `${agent.name} paused this work · ${w.plan} plan at ${pause.used}%${window ? ` ${window}` : ""}. It picks up when the plan resets. Quick replies keep going.`;
+        : `${agent.name} paused this work · ${w.plan} plan at ${pause.used}%${window ? ` ${window}` : ""}. It picks up when the plan resets.${w.creditsEnded ? ` ${creditsEndedText(w.plan)}` : " Quick replies keep going."}`;
     return post(
       tx,
       replyThreadId,
@@ -5082,7 +5143,11 @@ async function executeRunInner(
           percent: String(pause.used),
           window: pause.window ?? "",
         }),
-        usageWait: { code: "usage_pause", ...(w.resetsAt ? { resetsAt: w.resetsAt } : {}) },
+        usageWait: {
+          code: "usage_pause",
+          ...(w.resetsAt ? { resetsAt: w.resetsAt } : {}),
+          ...(w.creditsEnded ? { creditsEnded: true } : {}),
+        },
         actionCard: {
           kind: "usage_paused",
           state: "paused",
@@ -5095,6 +5160,7 @@ async function executeRunInner(
           ...(pause.window ? { window: pause.window } : {}),
           plan: w.plan,
           ...(w.resetsAt ? { resetsAt: w.resetsAt } : {}),
+          ...(w.creditsEnded ? { creditsEnded: true } : {}),
           continuedByUserId: null,
           continuedAt: null,
         },
@@ -5199,6 +5265,19 @@ async function executeRunInner(
       at = Math.min(at, brainBack > now ? brainBack : now + ladderDelay(wait.step++));
     }
     const runAt = new Date(at + RESUME_AFTER_MS + RESUME_GAP_MS * line.place);
+    // The plan's credits ran out too, for a run that was spending them: its note says so beside the plan's reset.
+    const creditsEnded =
+      !budget && !scope && machineId !== "" && (await mayPay(paused)) && (await creditsOver(machineId, !paused));
+    const paidRefused =
+      u.code === "plan_limit" &&
+      !scope &&
+      machineId !== "" &&
+      (await mayPay(false)) &&
+      paidUsageOpen(
+        plan.kind,
+        await storedPlanUsage(db, run.orgId, machineId, plan.kind, plan.account?.id).catch(() => null),
+        now,
+      );
     // The region a model needs, a model switched off or no subscription has no reset: its note says what to do.
     const tellOwner =
       !budget &&
@@ -5229,7 +5308,12 @@ async function executeRunInner(
     const note = say
       ? await db.transaction(async (tx) => {
           if (u.pause) {
-            const card = await postUsagePauseCard(tx, u.pause, { waitId, plan: name, resetsAt });
+            const card = await postUsagePauseCard(tx, u.pause, {
+              waitId,
+              plan: name,
+              creditsEnded,
+              ...(resetsAt ? { resetsAt } : {}),
+            });
             t.usagePause = { ...t.usagePause, cardId: card.id };
             t.postedCount++;
             return card;
@@ -5293,11 +5377,17 @@ async function executeRunInner(
           const m = await post(
             tx,
             replyThreadId,
-            text,
+            creditsEnded ? `${text} ${creditsEndedText(name)}` : text,
             // `usageWait.resetsAt`: the apps say when in the reader's zone; `runId`: "Don't run it" cancels it.
             {
               ...bodyCode(code, { plan: name, ...modelWords, ...(u.chain ? { accounts: String(u.chain) } : {}) }),
-              usageWait: { code: u.code, runId: run.id, forUserId, ...(resetsAt ? { resetsAt } : {}) },
+              usageWait: {
+                code: u.code,
+                runId: run.id,
+                forUserId,
+                ...(resetsAt ? { resetsAt } : {}),
+                ...(creditsEnded ? { creditsEnded: true } : {}),
+              },
             },
             undefined,
             true,
@@ -5332,6 +5422,7 @@ async function executeRunInner(
       ...(budget ? {} : { plan: name, model: plan.model ?? null }),
       ...(scope ? { scope } : {}),
       ...(steady ? { steady: true as const } : {}),
+      ...(paidRefused ? { paidRefused: true as const } : {}),
       ...(u.pause ? { source: u.pause.source } : {}),
       ...(u.chain ? { chain: u.chain } : {}),
       // Continuar agora reads this plan's window again (`pauseContinuesPastPlan`).
@@ -5428,7 +5519,7 @@ async function executeRunInner(
    * the plan's tightest window for this model, read from what the runner last stored (a deploy, another replica and
    * a turn's own readings agree). `extra`: long work may go on into the plan's paid extra usage. Null: nothing known.
    */
-  const usageReading = async (stored?: PlanUsage | null) => {
+  const usageReading = async (stored?: PlanUsage | null, long = true) => {
     if (plan.kind === "model") {
       const { spent, held } = await budgetUsedPercent(db, agent).catch(() => ({ spent: 0, held: 0 }));
       // Over the line only with other calls' reservations in flight: they're released in seconds, so it looks again
@@ -5443,10 +5534,7 @@ async function executeRunInner(
         : machineId
           ? await storedPlanUsage(db, run.orgId, machineId, plan.kind, plan.account?.id).catch(() => null)
           : null;
-    // A run moved to someone else's account uses it as a lent plan.
-    const move = (transcript as Transcript).accountMove;
-    const payer = move ? { builtin: agent.builtin, brainAccountLentBy: move.lentBy ?? null } : agent;
-    return planReading(usage, plan.model ?? null, paysExtraUsage(payer));
+    return planReading(usage, plan.model ?? null, await mayPay(long), Date.now(), plan.kind);
   };
   /** Long work past its caps (ADR 0121 §7) waits in line, parked like a usage wait; ending work releases it. */
   const parkInWorkQueue = async () => {
@@ -5490,7 +5578,10 @@ async function executeRunInner(
       maxAttempts: 4,
     });
   };
-  /** Long work's last reading was past the pause line, with room only in its owner's paid extra usage. */
+  /**
+   * Its last reading left room only in its owner's paid usage: long work past the pause line, anything else with the
+   * plan's windows full.
+   */
   let intoExtra = false;
   /**
    * Long work at the pause line, unless it may use the plan's extra usage or Continuar agora let it go on: then up
@@ -5503,7 +5594,13 @@ async function executeRunInner(
       const now = await usageReading();
       return now && continuesPastPlan(now) ? now : null;
     }
-    if (!(await longNow())) return null;
+    if (!(await longNow())) {
+      // A reply or a widget's refresh looks once, as its claim starts.
+      const reading =
+        computerTurns === 0 && plan.kind !== "model" ? await usageReading(plan.usage ?? null, false) : null;
+      intoExtra = reading !== null && reading.used >= PLAN_FULL && "extra" in reading && reading.extra === true;
+      return null;
+    }
     const now = await usageReading();
     intoExtra = now?.source === "plan" && now.used >= PLAN_PAUSE && now.extra === true;
     if (longWorkHasRoom(now)) return null;
@@ -5515,6 +5612,7 @@ async function executeRunInner(
   if (plan.kind !== "model") {
     const reading = await usageReading(plan.usage ?? null);
     transcript.system = transcript.system.filter((b) => !(b as ContextBlock).usage);
+    const usesExtra = reading !== null && "extra" in reading && reading.extra === true;
     if (reading && reading.used >= PLAN_NOTICE) {
       const name = planName(plan.kind, plan.account?.provider);
       const t = transcript as Transcript;
@@ -5522,7 +5620,8 @@ async function executeRunInner(
       transcript.system.push({
         turn: true,
         usage: true,
-        text: usageNoticeText(name, reading, granted),
+        // Credits nobody read yet aren't promised.
+        text: usageNoticeText(name, { ...reading, extra: extraUsageLeft(plan.usage) && usesExtra }, granted),
       } as ContextBlock);
     }
   }
@@ -5681,7 +5780,9 @@ async function executeRunInner(
       // At the plan's pause line long work goes on with the next account under it: it pauses on the last one. A free
       // account comes before its owner's paid extra usage too.
       const nextAccount =
-        pause?.source === "plan" || intoExtra ? await moveToNextAccount(pause ? "line" : "extra", underTheLine) : null;
+        pause?.source === "plan" || intoExtra
+          ? await moveToNextAccount(pause ? "line" : "extra", pause || (await longNow()) ? underTheLine : undefined)
+          : null;
       if (nextAccount?.plan) continue;
       // On another account at the line there: its own (tried already) takes it back into its owner's paid extra
       // usage. Otherwise the run is no longer moved and waits for the first reset of the two. A turn the plan cut there
@@ -5697,7 +5798,8 @@ async function executeRunInner(
         const back = await moveToNextAccount(
           "line",
           (usage, id) =>
-            id === moved.from && longWorkHasRoom(planReading(usage, plan.model ?? null, paysExtraUsage(agent))),
+            id === moved.from &&
+            longWorkHasRoom(planReading(usage, plan.model ?? null, paysExtraUsage(agent), Date.now(), plan.kind)),
         );
         if (back?.plan) continue;
         const machineId = plan.session?.machineId ?? agent.machineId;
@@ -6100,7 +6202,11 @@ async function executeRunInner(
                 turnPlan.kind !== "model" &&
                 !ownLimitsModel(turnPlan.account?.provider, turnPlan.model)
               ) {
-                notePlanLimit(machineId, turnPlan.kind, resetsAt, Date.now(), turnPlan.account?.id);
+                // Sent past a full window into paid usage and refused with no reset of its own: it holds until that
+                // window resets, not `UNKNOWN_LIMIT_MS`, so no new work asks the plan again every half hour.
+                const full = resetsAt ? null : storedPlanLimit(turnPlan.usage ?? null)?.until;
+                const until = resetsAt ?? (full ? new Date(full).toISOString() : undefined);
+                notePlanLimit(machineId, turnPlan.kind, until, Date.now(), turnPlan.account?.id);
               }
             },
             ...(deps.planLimitGraceMs !== undefined ? { limitGraceMs: deps.planLimitGraceMs } : {}),
@@ -8393,7 +8499,8 @@ const FEEDBACK_SEND = "feedbackSend";
  * agents it consulted, where it browsed and what it did on its desktop and on phones onto the
  * message being posted (the "memory updated", file preview, mission link, code session,
  * "message from @agent", browser and desktop cards, the phone lines), a report it offered about the app (its row under
- * the reply), and that a file it opened reached it as text only.
+ * the reply), the views it sent a link to on the outside chat (their buttons in the app), the routine runs it started
+ * (their cards) and that a file it opened reached it as text only.
  */
 function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const updates = t.memoryUpdates ?? [];
@@ -8405,9 +8512,11 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const desktop = t.desktop ?? [];
   const phone = t.phone ?? [];
   const tasks = t.tasks ?? [];
+  const routineRuns = t.routineRuns ?? [];
   const offer = t.feedbackOffer;
   const textOnly = t.filesTextOnly === true;
   const toolOff = t.toolOff;
+  const views = t.views ?? [];
   if (
     !offer &&
     !textOnly &&
@@ -8420,7 +8529,9 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
     browser.length === 0 &&
     desktop.length === 0 &&
     phone.length === 0 &&
-    tasks.length === 0
+    tasks.length === 0 &&
+    routineRuns.length === 0 &&
+    views.length === 0
   )
     return undefined;
   t.memoryUpdates = [];
@@ -8432,9 +8543,11 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.desktop = [];
   t.phone = [];
   t.tasks = [];
+  t.routineRuns = [];
   t.feedbackOffer = undefined;
   t.filesTextOnly = undefined;
   t.toolOff = undefined;
+  t.views = [];
   const meta: Record<string, unknown> = {};
   // Its reply carries the way out: another AI for this agent ("Trocar modelo" under it).
   if (textOnly) meta.filesTextOnly = true;
@@ -8448,6 +8561,9 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (desktop.length > 0) meta.desktop = { steps: desktop };
   if (phone.length > 0) meta.phone = { steps: phone };
   if (tasks.length > 0) meta.tasks = tasks;
+  if (routineRuns.length > 0) meta.routineRuns = routineRuns;
+  // The outside chat sends at most `VIEWS_PER_REPLY` links: the app shows the same ones.
+  if (views.length > 0) meta.views = views.slice(0, VIEWS_PER_REPLY);
   if (offer) {
     meta.feedbackOffer = offer.view;
     if (offer.send) meta[FEEDBACK_SEND] = { key: `offer:${offer.view.id}`, feedback: offer.send };

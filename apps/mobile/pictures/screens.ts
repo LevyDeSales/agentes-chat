@@ -215,6 +215,14 @@ export const SHOTS: Shot[] = [
     route: "(app)/(main,sheet)/new-agent/index.tsx",
     path: "/new-agent",
   },
+  {
+    area: "AI accounts",
+    screen: "Connect an AI",
+    state: "Start",
+    world: "team",
+    route: "(app)/(main,sheet)/connect-ai/index.tsx",
+    path: "/connect-ai",
+  },
   { area: "Shell", screen: "New", state: "At rest", world: "team", route: "(app)/new.tsx", path: "/new", sheet: true },
   {
     area: "Chat",
@@ -344,6 +352,22 @@ export const SHOTS: Shot[] = [
     world: "offers",
     route: "(app)/(main,sheet)/chat/[channelId].tsx",
     path: `/chat/${GENERAL_ID}?thread=${OFFER_THREADS.channel}`,
+  },
+  {
+    area: "Chat",
+    screen: "View buttons",
+    state: "Board task and screen",
+    world: "views",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
+  },
+  {
+    area: "Chat",
+    screen: "View buttons",
+    state: "Very long task title",
+    world: "views-worst",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
   },
   {
     area: "Onboarding",
