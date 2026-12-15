@@ -66,12 +66,11 @@ describe("one rhythm, the web's numbers (chat-rhythm-css.test.ts holds them to t
   test("a card under a message stands the card gap off it, in its row or in one of its own", async () => {
     const row = await read("chat/MessageRow.tsx");
     // In bubbles the card gap is the parts' own (`cardGap`): every part one gap apart.
-    expect(row).toContain('const cardGap = look.style === "bubbles" ? rhythm.part : rhythm.card;');
+    expect(row).toContain("const cardGap = rhythm.card;");
     expect(row).toContain("cardRow ? cardGap : rhythm.part");
     expect(row).toContain("const cardTop = body || media ? cardGap - rhythm.part : 0;");
-    // My row's parts, and someone else's.
-    expect(row.match(/<RowPartContext.Provider value=\{cardTop\}>/g)).toHaveLength(1);
-    expect(row).toContain("<RowParts top={cardTop} part={bubblePart} head={bubbleHead}>");
+    // Both sides share the same frame for their parts.
+    expect(row).toContain("<RowParts top={cardTop} part={bubblePart}>");
     for (const file of [
       "chat/asks.tsx",
       "chat/issue-work.tsx",
@@ -118,10 +117,6 @@ describe("one rhythm, the web's numbers (chat-rhythm-css.test.ts holds them to t
   test("the agents' row stands at the turn's gap across the conversation's width; on a reach line, the list's", async () => {
     const row = await read("chat/MessageRow.tsx");
     expect(row).toContain("<View style={{ marginTop: rhythm.turn }}>\n          <ConsultPairRow");
-    // A relayed answer with no words of the reply stands on the bubbles' column, as wide as one (`plateInset`).
-    expect(row).toContain(
-      "<View style={[plateInset(look, aboveInset(look)), { marginTop: rhythm.turn }]}>{relayQuote}",
-    );
     const event = await read("chat/EventLine.tsx");
     expect(event).toContain("<View style={{ marginTop: gap }}>\n        <ConsultPairRow");
     // Two on a reach line stack at the list's gap, as its other rows.

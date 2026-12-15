@@ -2,16 +2,16 @@ import type { Actor } from "@agenteschat/client";
 import { matchesWords } from "@agenteschat/ui/search";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SearchField } from "@/ui";
+import { Platform, StyleSheet, View } from "react-native";
+import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SearchField } from "@/ui";
 import { goBack } from "@/ui/navigation";
 import { Gap, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { sameActor, setPicked, usePeoplePick } from "./people-pick";
 
-/** A face in the rows' 36 pt leading column, as the other pickers'. */
-const FACE = 36;
+/** A face filling the rows' leading column (36 on iOS, Android's 40), as the other pickers'. */
+const FACE = GROUPED_ROW.lead;
 /** From this many people and agents together, a search over the list. */
 const SEARCH_FROM = 8;
 
@@ -19,7 +19,8 @@ const SEARCH_FROM = 8;
  * An event's participants, pushed from Novo evento (ADR 0135: screens, never sheets), drawn as the task's "who does
  * it": the people of the workspace and then its agents, each with its face and a quieter line (a person's @, an
  * agent's role), a check on each one picked. A tap adds one or takes one off and is written back at once; the bar's
- * "OK" (or back) goes back with them. The person writing the event is always in it and isn't listed.
+ * "OK" (or back) goes back with them: on Android back alone, its arrow (Material 3 has no word that only goes back).
+ * The person writing the event is always in it and isn't listed.
  */
 export function PeoplePickScreen() {
   const { t } = useTranslation();
@@ -49,13 +50,16 @@ export function PeoplePickScreen() {
       label={label}
       {...(sub ? { sub } : {})}
       checked={picked.some((p) => sameActor(p, who))}
+      many
       onPress={() => toggle(who)}
     />
   );
   return (
     <SettingsPage
       title={t("calendar.form.participants")}
-      action={{ label: t("mobile.common.done"), onPress: () => goBack("/calendar") }}
+      {...(Platform.OS === "android"
+        ? {}
+        : { action: { label: t("mobile.common.done"), onPress: () => goBack("/calendar") } })}
     >
       {people.length + agents.length >= SEARCH_FROM ? (
         <View style={styles.search}>

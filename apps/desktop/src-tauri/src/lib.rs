@@ -14,6 +14,7 @@ mod app_icon;
 mod app_layer;
 mod background;
 mod bench;
+mod cache;
 mod cookies;
 mod cover;
 mod deep_link;
@@ -26,22 +27,28 @@ mod local_server;
 mod main_window;
 mod menus;
 mod notch;
+mod oauth_relay;
 mod prepare;
 mod problem_report;
 mod runners;
+#[cfg(target_os = "windows")]
+mod seen;
 mod servers;
+#[cfg(target_os = "windows")]
+mod snap;
 mod tailscale;
+mod title_bar;
 mod tray;
 mod vitals;
 mod window_state;
 mod workspaces;
 
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{mpsc, Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, Url, WindowEvent};
@@ -680,6 +687,39 @@ fn reopen(app: AppHandle) {
     leave(app, true);
 }
 
+/// The app's own file and its stamp (modified, size) at the start: an AppImage's (`APPIMAGE`), whose binary runs from a
+/// mount, or the binary's.
+static STARTED_FROM: OnceLock<(PathBuf, Option<(SystemTime, u64)>)> = OnceLock::new();
+
+fn stamp_of(path: &Path) -> Option<(SystemTime, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
+}
+
+fn remember_app_file() {
+    let file = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| tauri::utils::platform::current_exe().ok());
+    if let Some(file) = file {
+        let stamp = stamp_of(&file);
+        let _ = STARTED_FROM.set((file, stamp));
+    }
+}
+
+/// Another version was installed over the running app by hand (the updater reopens by itself): a file there now that
+/// isn't the one it started from. Gone (moved away) is not newer: a reopen would find nothing to open.
+fn newer_on_disk(started: Option<(SystemTime, u64)>, now: Option<(SystemTime, u64)>) -> bool {
+    started.is_some() && now.is_some() && started != now
+}
+
+/// Opened again after another version was installed over it: the old server here and runners stop, as before an
+/// update, and the new version opens and starts its own (a launch would otherwise only bring this one forward).
+fn reopen_if_replaced(app: &AppHandle) -> bool {
+    let replaced = STARTED_FROM.get().is_some_and(|(file, at)| newer_on_disk(*at, stamp_of(file)));
+    if replaced {
+        reopen(app.clone());
+    }
+    replaced
+}
+
 /// A start at login stays in the background, unless a person's Reopen brought the app back with its arguments.
 fn started_at_login(mut args: impl Iterator<Item = String>, reopened: bool) -> bool {
     !reopened && args.any(|a| a == AUTOSTART_ARG)
@@ -715,20 +755,6 @@ async fn notch_place(app: AppHandle, width: f64, height: f64) -> Result<Option<n
     notch::place(&app, width, height)
 }
 
-/// The app was "agentes" before it became "agentes.chat", and the login item is named after the app: the old
-/// one goes and, if it was on, the new one takes its place.
-fn migrate_login_item(app: &AppHandle) {
-    #[cfg(target_os = "macos")]
-    if let Ok(home) = app.path().home_dir() {
-        let old = home.join("Library/LaunchAgents/agentes.plist");
-        if old.exists() && std::fs::remove_file(&old).is_ok() {
-            let _ = app.autolaunch().enable();
-        }
-    }
-    #[cfg(not(target_os = "macos"))]
-    let _ = app;
-}
-
 pub fn run() {
     // The opening's start (vitals.rs).
     vitals::started();
@@ -737,10 +763,14 @@ pub fn run() {
     // Taken once: a later reopen for an update keeps a start at login in the background.
     let reopened = std::env::var_os(REOPENED_VAR).is_some() || std::env::args().any(|a| a == REOPENED_ARG);
     std::env::remove_var(REOPENED_VAR);
+    remember_app_file();
     let builder = tauri::Builder::default()
         // First: a second launch brings the running app's window back; one carrying a link (Windows,
         // Linux) goes to the deep-link plugin first (`deep_link.rs` shows it).
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if reopen_if_replaced(app) {
+                return;
+            }
             // `--compatibility-mode` over a running app: it reopens, drawing as the switch now says (graphics.rs).
             #[cfg(target_os = "linux")]
             if argv.iter().any(|a| a == graphics::COMPAT_ARG) {
@@ -774,6 +804,7 @@ pub fn run() {
         .manage(main_window::HealthPublished::default())
         .manage(menus::Zoom::default())
         .manage(cover::Cover::default())
+        .manage(title_bar::Frame::default())
         .manage(dock::Dock::default())
         .manage(menus::MenuParts::default())
         .manage(window_state::LastSaved::default())
@@ -859,10 +890,12 @@ pub fn run() {
             menus::context_menu,
             cover::page_ready,
             cover::cover_retry,
+            cover::cover_moved,
             cover::cover_hide,
             cover::cover_hold,
             cover::cover_server,
             cover::cover_details,
+            title_bar::window_button,
             prepare::screen_access,
             prepare::screen_request,
             prepare::disk_access,
@@ -889,7 +922,6 @@ pub fn run() {
             if let Some(ns) = handle.get_webview_window("popover").and_then(|w| w.ns_window().ok()) {
                 keep_out_of_window_list(ns);
             }
-            migrate_login_item(&handle);
             // Start at login written before the flag existed: write it again, now with the flag.
             let launcher = handle.autolaunch();
             if launcher.is_enabled().unwrap_or(false) {
@@ -957,6 +989,9 @@ pub fn run() {
         // A click on the Dock icon: bring the app's window back.
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => {
+            if reopen_if_replaced(app) {
+                return;
+            }
             // Back to the front: this computer's essentials are read again (ADR 0265 §7).
             always_on::on_front(app);
             // A click on a notification of the server here brings the app forward: the popover, which says why.
@@ -1000,9 +1035,11 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             main_window::focused(window.app_handle());
             // The window came back (maybe from System Settings): this computer's essentials again (ADR 0265 §7).
             always_on::on_front(window.app_handle());
+            title_bar::focused(window.app_handle(), true);
         }
         WindowEvent::Focused(false) if window.label() == main_window::LABEL => {
             main_window::keep_lights(window.app_handle());
+            title_bar::focused(window.app_handle(), false);
         }
         WindowEvent::CloseRequested { api, .. } => {
             // The windows are made once and only hidden; quitting goes through "Quit". The main window goes to the
@@ -1044,6 +1081,10 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             // Full screen in or out: the page's title bar keeps or drops the room for the buttons.
             main_window::fit_page(window.app_handle());
         }
+        // Only macOS reports the scale change after the stale resize; on Windows it comes first, before the new size.
+        WindowEvent::ScaleFactorChanged { .. } if cfg!(target_os = "macos") && window.label() == main_window::LABEL => {
+            main_window::refit(window)
+        }
         WindowEvent::ThemeChanged(theme) if window.label() == main_window::LABEL => {
             let color = main_window::backdrop(*theme);
             let _ = window.set_background_color(Some(color));
@@ -1066,6 +1107,16 @@ mod tests {
         assert!(!started_at_login(args(&["agentes-chat", AUTOSTART_ARG]), true));
         assert!(!started_at_login(args(&["agentes-chat"]), false));
         assert!(!started_at_login(args(&["agentes-chat"]), true));
+    }
+
+    #[test]
+    fn only_another_file_in_the_apps_place_is_a_newer_version() {
+        let at = |secs: u64, len: u64| Some((SystemTime::UNIX_EPOCH + Duration::from_secs(secs), len));
+        assert!(!newer_on_disk(at(10, 5), at(10, 5)));
+        assert!(newer_on_disk(at(10, 5), at(20, 5)));
+        assert!(newer_on_disk(at(10, 5), at(10, 6)));
+        assert!(!newer_on_disk(at(10, 5), None));
+        assert!(!newer_on_disk(None, at(10, 5)));
     }
 
     #[test]

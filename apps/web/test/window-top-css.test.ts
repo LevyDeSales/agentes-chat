@@ -59,6 +59,10 @@ test("every overlay that reaches the window's top starts under the buttons", asy
     return value(media ? atRule(css, media) : topLevel(css), selector, property);
   };
   expect(await at("components/browser/browser.css", ".brw-ac.is-full", "inset")).toEqual(["var(--window-top) 0 0"]);
+  // The computer's full screen too: the app's window under its title bar, never the display (ADR 0058 §19).
+  expect(await at("components/computer/computer.css", ".ac-dialog.cmp-dialog.is-full", "inset")).toEqual([
+    "var(--window-top) 0 0",
+  ]);
   expect(await at("components/code/code.css", ".code-sstage.is-full", "inset")).toEqual(["var(--window-top) 0 0"]);
   expect(await at("components/live/slides/slides.css", ".sl-present", "inset")).toEqual(["var(--window-top) 0 0"]);
   expect(await at("components/members/members.css", ".members-sheet", "top")).toEqual(["var(--window-top)"]);
@@ -72,6 +76,25 @@ test("every overlay that reaches the window's top starts under the buttons", asy
   expect(await at("components/channel-header.css", ".search-sheet", "inset", "@media (max-width: 760px)")).toEqual([
     "var(--window-top) 0 0",
   ]);
+});
+
+test("sign-in: the logo, the language and the column start under a Mac window's buttons, never under its drag strip", async () => {
+  const auth = await web("components/auth.css");
+  const css = topLevel(auth);
+  const phone = atRule(auth, "@media (max-width: 560px)");
+  // One line for both: when only the logo moved under the buttons, the strip over the window's top took the
+  // language select's clicks.
+  expect(value(css, ".auth__lang", "top")).toEqual(value(css, ".auth__logo", "top"));
+  const tops = [
+    ...value(css, ".auth__logo", "top"),
+    ...value(css, ".auth", "padding"),
+    ...value(phone, ".auth", "padding-top"),
+    ...value(css, ".auth--host", "padding-top"),
+  ];
+  expect(tops).toHaveLength(4);
+  for (const top of tops) expect(top).toContain("--window-top");
+  // The token is 0 on Windows, Linux and in full screen: nothing in the app's sheet moves the logo alone.
+  expect(declarations(topLevel(await web("desktop.css")), "html[data-desktop] .auth__logo")).toEqual([]);
 });
 
 test("in the app, the sidebar's workspace header and the work's sheet start on one line under the title bar", async () => {
