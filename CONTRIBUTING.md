@@ -33,8 +33,12 @@ desktop app (macOS, Windows and Linux) in the Desktop workflow (`.github/workflo
 ## Checks
 
 Opening or reopening a pull request, or pushing to its branch, triggers [CI](.github/workflows/ci.yml)
-when the pull request has no merge conflicts. The changed files determine which checks run.
+when the pull request has no merge conflicts. CI selects its jobs by the files changed.
 For pull requests from forks, GitHub may ask a maintainer to approve the run before the checks can start.
+
+CI also builds and checks the catalog if a change selects the `shared`, `web`, `mobile`, `desktop`
+or `catalog` group. The web and phone screenshot workflows each take pictures when their paths match
+and the pull request has the `pictures` label. See the [catalog guide](tools/catalog/README.md).
 
 | Check | Command |
 | --- | --- |
