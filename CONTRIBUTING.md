@@ -36,6 +36,9 @@ Opening or reopening a pull request, or pushing to its branch, triggers [CI](.gi
 when the pull request has no merge conflicts. CI selects its jobs by the files changed.
 For pull requests from forks, GitHub may ask a maintainer to approve the run before the checks can start.
 
+If your pull request enters the merge queue, CI checks it again with the latest `main` and any pull
+requests ahead of yours. The combined changes determine which jobs run.
+
 CI also builds and checks the catalog if a change selects the `shared`, `web`, `mobile`, `desktop`
 or `catalog` group. The web and phone screenshot workflows each take pictures when their paths match
 and the pull request has the `pictures` label. See the [catalog guide](tools/catalog/README.md).
