@@ -143,12 +143,13 @@ const higher = (a: TokenPrices, b: TokenPrices): TokenPrices => ({
  * A model's prices, erring high: an override for long prompts becomes `longContext` (the lowest threshold, the
  * dearest prices), and any other (a time of day, weekdays) is folded in by taking each price's highest.
  */
-function pricingOf(raw: Raw): Pick<ModelInfo, "prices" | "longContext"> | undefined {
+function pricingOf(raw: Raw): Pick<ModelInfo, "prices" | "longContext" | "variablePrices"> | undefined {
   const pricing = obj(raw.pricing);
   const base = pricing && pricesOf(pricing);
   if (!pricing || !base) return undefined;
   let prices = base;
   let long: ModelInfo["longContext"];
+  let folded = false;
   for (const item of Array.isArray(pricing.overrides) ? pricing.overrides : []) {
     const o = obj(item);
     const at = o && pricesOf({ ...pricing, ...o });
@@ -161,9 +162,16 @@ function pricingOf(raw: Raw): Pick<ModelInfo, "prices" | "longContext"> | undefi
         aboveInputTokens: Math.min(long?.aboveInputTokens ?? from - 1, from - 1),
         prices: long ? higher(long.prices, at) : at,
       };
-    } else prices = higher(prices, at);
+    } else {
+      prices = higher(prices, at);
+      folded = true;
+    }
   }
-  return { prices, ...(long ? { longContext: { ...long, prices: higher(long.prices, prices) } } : {}) };
+  return {
+    prices,
+    ...(long ? { longContext: { ...long, prices: higher(long.prices, prices) } } : {}),
+    ...(folded ? { variablePrices: true as const } : {}),
+  };
 }
 
 /**
@@ -195,7 +203,12 @@ export function parseOpenRouterModels(body: unknown): Record<string, ModelInfo> 
     if (targetPricing) {
       const prices = higher(pricing.prices, targetPricing.prices);
       const long = pricing.longContext ?? targetPricing.longContext;
-      pricing = { prices, ...(long ? { longContext: { ...long, prices: higher(long.prices, prices) } } : {}) };
+      const variable = pricing.variablePrices || targetPricing.variablePrices;
+      pricing = {
+        prices,
+        ...(long ? { longContext: { ...long, prices: higher(long.prices, prices) } } : {}),
+        ...(variable ? { variablePrices: true as const } : {}),
+      };
     }
     const maxOut = obj(m.top_provider)?.max_completion_tokens;
     const reasoning = obj(m.reasoning);
@@ -641,7 +654,10 @@ export function createOpenRouterProvider(
       const calls: { id: string; name: string; args: string }[] = [];
       const details: Raw[] = [];
       const scope = compatible?.modelId ?? compatible?.id ?? "openrouter";
-      const replay = Boolean(compatible?.modelId && compatible.info?.reasoningContent && request.tools?.length);
+      // Any compatible endpoint that actually streams `delta.reasoning_content` during tool use expects it back on
+      // later turns (DeepSeek, OpenCode Go even before a `/models` refresh, vLLM, LiteLLM); endpoints that never
+      // stream it leave `reasoning` undefined and receive no extra field.
+      const replay = Boolean(compatible?.modelId && request.tools?.length);
       let reasoning: string | undefined;
       try {
         const client = new OpenAI({
@@ -686,8 +702,8 @@ export function createOpenRouterProvider(
           if (!choice) continue;
           if (choice.finish_reason) finish = choice.finish_reason;
           const delta = choice.delta;
-          if (replay && typeof delta?.reasoning_content === "string") {
-            reasoning = (reasoning ?? "") + delta.reasoning_content;
+          if (typeof delta?.reasoning_content === "string") {
+            if (replay) reasoning = (reasoning ?? "") + delta.reasoning_content;
             partial.outputChars += delta.reasoning_content.length;
           }
           if (typeof delta?.content === "string" && delta.content) {

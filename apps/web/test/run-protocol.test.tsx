@@ -123,6 +123,11 @@ describe("stops that are over", () => {
     expect([...stopsMovedOn([stop], ["ada"])]).toEqual(["r1"]);
   });
 
+  test("another active or finished job cannot dismiss Continue on a stopped background job", () => {
+    const work = { ...stop, meta: { ...stop.meta, workEnd: { id: "job", status: "canceled" } } };
+    expect([...stopsMovedOn([work, row("other", 2)], ["ada"])]).toEqual([]);
+  });
+
   test("not what it wrote before, in another thread, in the same run, as a notice, nor another agent", () => {
     const others = [
       row("r0", 0),
@@ -136,6 +141,49 @@ describe("stops that are over", () => {
 });
 
 describe("in the channel", () => {
+  const failedJob = (askedBy: string, code = "run.provider_down"): Message => ({
+    id: "failed-job",
+    channelId: ENG_ID,
+    threadId: null,
+    author: { type: "agent", id: ADA_ID },
+    body: "Não terminei.",
+    mentionedAgentIds: [],
+    agentRunId: "failed-run",
+    meta: {
+      workEnd: { id: "w1", status: "failed", errorCode: code, errorParams: { provider: "Exemplo" } },
+      bodyCode: "work_end_failed",
+      bodyParams: { minutes: "1" },
+      replyTo: { messageId: "request", author: { type: "person", id: askedBy }, authorName: "Sam", excerpt: "Revisão" },
+    },
+    createdAt: new Date().toISOString(),
+  });
+  for (const mine of [true, false]) {
+    test(`a member ${mine ? "can" : "cannot"} resume a top-level job ${mine ? "they" : "a colleague"} requested`, async () => {
+      const state = seedState();
+      if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
+      state.messages.push(failedJob(mine ? "u-walter" : "u-joao"));
+      await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+      await settle(5);
+      const report = document.querySelector('[data-message-id="failed-job"]') as HTMLElement;
+      expect(report.textContent).toContain("a IA de Exemplo está fora do ar");
+      expect(Boolean(within(report).queryByRole("button", { name: "Continuar" }))).toBe(mine);
+    });
+  }
+
+  test("a failed job keeps the model fix by Continue and drops both on success", async () => {
+    const state = seedState();
+    state.messages.push(failedJob("u-walter", "run.provider_model_unavailable"));
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(5);
+    const report = document.querySelector('[data-message-id="failed-job"]') as HTMLElement;
+    expect(within(report).getByRole("link", { name: "Trocar modelo" }).getAttribute("href")).toContain("brain=model");
+    await act(async () => fireEvent.click(within(report).getByRole("button", { name: "Continuar" })));
+    await settle(5);
+    expect(report.textContent).toContain("O trabalho foi retomado.");
+    expect(report.textContent).not.toContain("Continuar");
+    expect(report.textContent).not.toContain("Trocar modelo");
+  });
+
   test("a stopped message shows its text, its pill 'You stopped Ada' and Continue", async () => {
     const state = seedState();
     state.messages.push({
@@ -166,10 +214,10 @@ describe("in the channel", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(stoppedReplies(seedState())) });
     await settle(5);
     const lines = [...document.querySelectorAll<HTMLElement>(".ac-msg__body > .run-canceled")];
-    const [atlas, ada, again] = lines;
-    expect(lines.length).toBe(3);
+    const [atlas, ada, again, alone] = lines;
+    expect(lines.length).toBe(4);
     // components.css lifts a non-button event line that follows the name (or a grouped row's hidden name).
-    for (const line of [ada, again]) {
+    for (const line of [ada, again, alone]) {
       expect(line?.classList.contains("ac-eventpill")).toBe(true);
       expect(line?.querySelector(".ac-btn")).toBeNull();
     }
@@ -180,6 +228,16 @@ describe("in the channel", () => {
     expect(above?.matches(".ac-tools--away:not([data-open])")).toBe(true);
     expect(above?.previousElementSibling?.matches(".ac-msg__head")).toBe(true);
     expect(again?.previousElementSibling?.matches(".ac-visually-hidden:first-child")).toBe(true);
+    // It starts where the name does: in the face's lane, the rows the kit's rule reads as such...
+    for (const line of [ada, again]) expect(line?.closest(".ac-msg")?.hasAttribute("data-bubble-face")).toBe(true);
+    // ...and alone in its turn, past the face on the name's line.
+    expect(alone?.closest(".ac-msg")?.hasAttribute("data-bubble-face")).toBe(false);
+    // Past its closed work too, as Ada's.
+    const work = alone?.previousElementSibling;
+    expect(work?.matches(".ac-tools--away:not([data-open])")).toBe(true);
+    const head = work?.previousElementSibling;
+    expect(head?.matches(".ac-msg__bubble-head")).toBe(true);
+    expect([...(head?.children ?? [])].some((el) => el.matches(".ac-msg__avatar"))).toBe(true);
     // After words, the line keeps the gap between parts.
     expect(atlas?.previousElementSibling?.matches(".ac-msg__text")).toBe(true);
   });

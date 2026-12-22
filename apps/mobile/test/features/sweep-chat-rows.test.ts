@@ -37,7 +37,8 @@ describe("two agents' conversation", () => {
     expect(screen.split("<SheetSurface>").length - 1).toBe(1);
     expect(screen).not.toContain("ActivityIndicator");
     expect(screen).toContain("<ChatSkeleton look={look} top={0} bottom={0} />");
-    expect(screen).toContain('<EmptyState size="inline" title={t("chat.consultPanel.missing")} />');
+    expect(screen).toContain('title={t("chat.consultPanel.missing")}');
+    expect(screen).toContain('subtitle={t("chat.consultPanel.missingWhy")}');
     // At the sides every screen and sheet keeps.
     expect(screen).toContain("pad: { paddingHorizontal: SCREEN_X },");
     expect(screen).toMatch(/foot: \{[^}]*paddingHorizontal: SCREEN_X,/);
@@ -52,12 +53,11 @@ describe("two agents' conversation", () => {
 });
 
 describe("buttons in the rows show what they do", () => {
-  test("Continue alone is the kit's small button, with its spinner while it asks", () => {
+  test("Continue in the recovery row uses the kit's small button and spinner", () => {
     const row = src("features/chat/MessageRow.tsx");
     const alone = between(row, "if (fallback === null) {", "const agentName = dir.nameOf(m.author)");
     expect(alone).toContain("<Button");
     expect(alone).toContain("loading={busy}");
-    expect(alone).toContain("if (continued || !(open || busy)) return null;");
     expect(alone).not.toContain("PressScale");
     expect(row).not.toContain("continueIn");
   });

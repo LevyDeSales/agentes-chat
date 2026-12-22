@@ -20,12 +20,7 @@ import {
   useReduceMachineAccess,
 } from "@agenteschat/client";
 import { computerName, setupView } from "@agenteschat/client/lib/computer";
-import {
-  maintenanceDetails,
-  maintenanceLine,
-  maintenanceOf,
-  maintenanceShort,
-} from "@agenteschat/client/lib/computer-maintenance";
+import { maintenanceDetails, maintenanceOf, maintenanceShort } from "@agenteschat/client/lib/computer-maintenance";
 import {
   computerLine,
   doctorShown,
@@ -66,6 +61,7 @@ import {
   profileRefusalLine,
   profileToolOff,
   profileUnavailable,
+  screensLack,
   sharedFolderFacts,
   sharedFolderOf,
   toolOnCommand,
@@ -297,9 +293,8 @@ function MachinePage({ machineId }: { machineId: string }) {
     causeLine,
     why ?? null,
     pausedNow ? (pausedByText(t, i18n.language, m.paused, meId ?? "") ?? t("machines.pausedHint")) : null,
-    told && (away || m.online)
-      ? [maintenanceLine(t, told), ...maintenanceDetails(t, i18n.language, told)].join(" ")
-      : null,
+    // What is happening and that the agents wait, a blank line, then its ETA: the web's ⓘ, said under the row.
+    told && (away || m.online) ? maintenanceDetails(t, told).join("\n\n") : null,
   ].filter((x): x is string => Boolean(x));
 
   const access = m.access;
@@ -1201,7 +1196,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
 
 /**
  * Each agent's own screen, on a Linux computer (ADR 0062): whether agents can use apps on their own screens here; when
- * not, the computer's own words on what is missing with the command in them; or the two switches to turn on. Not on a
+ * not, the computer's own words on what is missing with the command in them (the desktops' packages first); or the two switches to turn on. Not on a
  * Mac or Windows computer, where it can't apply, nor on the workspace's own computer.
  */
 function DesktopUseSection({ machine: m }: { machine: Machine }) {
@@ -1211,8 +1206,9 @@ function DesktopUseSection({ machine: m }: { machine: Machine }) {
   if (!use || m.os !== "linux") return null;
   const off = use.available && !(m.access?.tools.desktop && m.access.tools.commands);
   const desktopOff = (["desktop", "commands"] as const).filter((tool) => m.access?.tools[tool] !== true);
-  const reason = use.available ? null : machineReasonText(t, use, "desktop_use_install");
-  const command = use.available ? null : commandInReason(use.reason);
+  const lack = use.available ? null : screensLack(m);
+  const reason = lack && machineReasonText(t, lack.info, lack.install);
+  const command = lack && commandInReason(lack.info.reason);
   return (
     <>
       <GroupedHeader

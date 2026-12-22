@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { recoveryActions } from "../../src/features/chat/logic";
 import { movedOnKey, stoppedRunsKey, stoppedRunsOf } from "../../src/features/chat/stopped-runs";
 import { chatScreenSource } from "./chat-screen-source";
 import { message } from "./fixtures";
@@ -55,10 +56,23 @@ describe("one stop, one pill", () => {
     const screen = chatScreenSource();
     expect(screen).toContain("<StopsMovedOnContext.Provider value={stopsMoved}>");
     expect(screen).toContain("stopsMovedOn(");
-    // Only a stop a person made (also through the right hand) or a run at its limit picks up again: never the system's.
-    expect(src("features/chat/MessageRow.tsx")).toContain(
-      "const open = Boolean(limit || by) && may && !continued && !busy && !movedOn;",
-    );
+    const stop = { by: "me", may: true, continued: null, busy: false, movedOn: false };
+    expect(recoveryActions(stop)?.showContinue).toBe(true);
+    expect(recoveryActions({ ...stop, movedOn: true })?.showContinue).toBe(false);
+    expect(recoveryActions({ ...stop, may: false })?.showContinue).toBe(false);
+    expect(recoveryActions({ ...stop, by: null })?.showContinue).toBe(false);
+    for (const limit of ["steps", "stuck", "failed"] as const) {
+      expect(recoveryActions({ ...stop, by: null, limit })?.showContinue).toBe(true);
+    }
+  });
+
+  test("a provider failure keeps its other actions until a continuation arrives, even on another device", () => {
+    const failed = { limit: "failed" as const, by: null, may: true, continued: null, busy: false, movedOn: false };
+    expect(recoveryActions({ ...failed, may: false })).toEqual({ showContinue: false });
+    expect(recoveryActions({ ...failed, movedOn: true })).toEqual({ showContinue: false });
+    expect(recoveryActions({ ...failed, busy: true, movedOn: true })).toEqual({ showContinue: true });
+    expect(recoveryActions({ ...failed, continued: "r2" })).toBeNull();
+    expect(recoveryActions({ ...failed, continued: "r2", busy: true })).toBeNull();
   });
 
   test("the conversation's list provides the stops; the notice draws nothing while its reply has them", () => {
@@ -111,7 +125,8 @@ describe("the event pill", () => {
     expect(row).toMatch(/who: \{[^}]*marginBottom: NAME_GAP,/);
     // The row asks only for the stopped line, never in Compacta, nor under a part drawn before it.
     expect(row).toContain("value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}");
-    const when = row.slice(row.indexOf("const stopUnderName ="), row.indexOf("const nameOrWords ="));
+    expect(row).toContain("const stopUnderName = nameLine && stopFirst;");
+    const when = row.slice(row.indexOf("const stopFirst ="), row.indexOf("const stopUnderName ="));
     for (const not of ["!compact", "!words", "!pinLine", "!media", "!captioned", "!workFold", "!spilled", "!inBubble"])
       expect(when).toContain(not);
     // It pays back the row's extra gap and the frame's room over its sentence (MAIN_Y): the sentence lands NAME_GAP

@@ -432,10 +432,8 @@ describe("a picture's, a video's and a PDF's conversation (ADR 0208)", () => {
     expect(sheets).toContain("const resolvable = !m.local && isPinnedSelection(messageLiveRef(m)?.selection);");
     expect(sheets).toContain('key: "resolve",');
     expect(sheets).toContain('label: resolved ? t("files.comments.reopen") : t("files.comments.resolve"),');
-    // The system's menu on iOS writes through the same hand.
-    expect(src("features/chat/MessageMenu.tsx")).toContain(
-      "resolve: (input, options) => writes.current?.resolve(input, options),",
-    );
+    // A held message's menu writes through the same hand, on both systems (ADR 0310).
+    expect(src("features/chat/hold/HoldView.tsx")).toContain("const resolve = useResolveComment(orgId).mutate;");
     // `message.resolved` in the conversation and on the file's screen.
     expect(src("features/chat/live.ts")).toContain('case "message.resolved":');
     expect(src("features/live-files/talk/hooks.ts")).toContain('if (event.type === "message.resolved") {');
@@ -453,9 +451,8 @@ describe("a message whose talk is its file's comments (ADR 0199, addendum of 202
     expect(row).toContain("const talkFile = talkFileOf(artifactRefs(meta), () => oneFile);");
     expect(row).toContain("const thread = talkFile ? undefined : threadIn;");
     expect(row).toContain("const replying = talkFile ? undefined : replyingIn;");
-    // Responder in the conversation pushes the comments; in a thread it quotes as before.
+    // Only a file selected for Reply opens its comments.
     const screen = src("features/chat/ChatScreen.tsx");
-    expect(screen).toContain("const file = isThread ? null : messageTalkFile(qc, orgId, m);");
     expect(screen).toContain("if (!file) return quoteReply(m);");
     expect(screen).toContain("openFileTalkOf(api, qc, orgId, file)");
     // No "Responder em thread" on it: its comments are where its talk goes. A thread it started earlier keeps
